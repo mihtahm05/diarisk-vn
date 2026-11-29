@@ -413,7 +413,7 @@ export function FinalCta() {
 
 function MedicalNote() {
   return (
-    <aside className="landing-medical-note" aria-labelledby="medical-note-title">
+    <aside className="landing-medical-note" id="limitations" aria-labelledby="medical-note-title">
       <div className="landing-container">
         <ShieldCheck aria-hidden="true" />
         <div>
@@ -427,12 +427,35 @@ function MedicalNote() {
 
 export function Footer() {
   return (
-    <footer className="landing-footer" id="limitations">
+    <footer className="landing-footer">
       <div className="landing-footer-main landing-container">
-        <div className="landing-footer-about"><Link className="landing-brand" to="/"><Logo size={36} /><BrandName /></Link><p>Công cụ hỗ trợ sàng lọc và giáo dục sức khỏe cộng đồng.</p></div>
-        <div><h3>Giới thiệu</h3><a href="#about">Đái tháo đường và insulin</a><a href="#knowledge">Số liệu và biến chứng</a><a href="#audience">Đối tượng phù hợp</a></div>
-        <div><h3>Khám phá</h3><a href="#experience">Hai chế độ trải nghiệm</a><a href="#process">Quy trình 4 bước</a><a href="#trust">Độ tin cậy &amp; bảo mật</a><a href="#faq">Câu hỏi thường gặp</a></div>
-        <div><h3>Truy cập</h3><Link to="/login">Đăng nhập</Link><Link to="/register">Tạo tài khoản</Link></div>
+        <div className="landing-footer-about">
+          <Link className="landing-brand" to="/"><Logo size={36} /><BrandName /></Link>
+          <p>DiaRisk VN hỗ trợ tìm hiểu các yếu tố liên quan đến đái tháo đường và sàng lọc tham khảo để chủ động trao đổi với nhân viên y tế.</p>
+          <div className="landing-footer-tags"><span>BRFSS Dataset</span><span>AI có giải thích · SHAP</span></div>
+        </div>
+        <div className="landing-footer-column landing-footer-explore">
+          <h3>Khám phá</h3>
+          <a href="#knowledge">Thông tin về đái tháo đường</a>
+          <a href="#experience">Chế độ dành cho người dân</a>
+          <a href="#experience">Chế độ dành cho cán bộ y tế</a>
+          <a href="#process">Quy trình 4 bước</a>
+          <a href="#trust">Độ tin cậy &amp; bảo mật</a>
+          <a href="#faq">Câu hỏi thường gặp</a>
+          <a href="#limitations">Miễn trừ trách nhiệm</a>
+        </div>
+        <div className="landing-footer-column landing-footer-access">
+          <h3>Truy cập</h3>
+          <Link to="/login">Đăng nhập hệ thống</Link>
+          <Link to="/register">Đăng ký cá nhân</Link>
+          <Link to="/login">Cán bộ y tế</Link>
+        </div>
+        <div className="landing-footer-system">
+          <h3>Thông tin hệ thống</h3>
+          <p><span className="landing-status-dot" aria-hidden="true" /><span>Phiên bản mô hình: <b>{"{{CẦN XÁC NHẬN: phiên bản đang triển khai}}"}</b></span></p>
+          <p><span className="landing-status-dot landing-status-dot-green" aria-hidden="true" /><span>Trạng thái dịch vụ AI: <b>{"{{CẦN XÁC NHẬN: trạng thái vận hành}}"}</b></span></p>
+          <p><span className="landing-status-dot" aria-hidden="true" /><span>Hỗ trợ kỹ thuật: <b>{"{{CẦN XÁC NHẬN: email hoặc kênh hỗ trợ}}"}</b></span></p>
+        </div>
       </div>
       <div className="landing-footer-bottom landing-container"><span>© 2026 DiaRisk VN</span><div><a href="https://diabetesatlas.org/Data-by-Location/Global/" target="_blank" rel="noreferrer">IDF Atlas · Toàn cầu</a><a href="https://diabetesatlas.org/data-by-location/country/viet-nam/" target="_blank" rel="noreferrer">IDF Atlas · Việt Nam</a></div></div>
     </footer>
