@@ -295,7 +295,11 @@ export function TargetAudience() {
           <p>Các yếu tố này giúp bạn cân nhắc trao đổi với nhân viên y tế về việc kiểm tra phù hợp.</p>
         </div>
         <div className="landing-audience-grid">{groups.map(([label, Icon]) => <article key={label}><Icon aria-hidden="true" /><h3>{label}</h3></article>)}</div>
-        <p className="landing-audience-note">Các yếu tố trên không xác định chắc chắn một người sẽ mắc bệnh. Công cụ chỉ cung cấp ước tính tham khảo; hãy trao đổi với nhân viên y tế về việc kiểm tra phù hợp.</p>
+        <aside className="landing-audience-note">
+          <ShieldCheck aria-hidden="true" />
+          <p>Các yếu tố trên không xác định chắc chắn một người sẽ mắc bệnh. Công cụ chỉ đưa ra ước tính tham khảo, không chẩn đoán; hãy trao đổi với nhân viên y tế về việc kiểm tra phù hợp.</p>
+        </aside>
+        <Link className="landing-btn landing-btn-primary landing-audience-cta" to="/register">Bắt đầu đánh giá <ArrowRight aria-hidden="true" /></Link>
       </div>
     </section>
   );
@@ -303,10 +307,10 @@ export function TargetAudience() {
 
 export function HowItWorks() {
   const steps = [
-    ["Nhập thông tin cơ bản", "Tuổi, giới tính, chiều cao và cân nặng.", ClipboardCheck],
-    ["Trả lời khảo sát", "Thông tin lối sống và tình trạng sức khỏe.", Activity],
-    ["Xem lại dữ liệu", "Kiểm tra thông tin trước khi đánh giá.", ShieldCheck],
-    ["Nhận kết quả và giải thích", "Xem mức ước tính cùng các yếu tố ảnh hưởng.", HeartPulse],
+    ["Nhập thông tin cơ bản", "Tuổi, giới tính, chiều cao và cân nặng."],
+    ["Trả lời khảo sát", "Thông tin lối sống và tình trạng sức khỏe."],
+    ["Xem lại dữ liệu", "Kiểm tra thông tin trước khi đánh giá."],
+    ["Nhận kết quả", "Xem mức ước tính cùng các yếu tố ảnh hưởng."],
   ] as const;
   return (
     <section className="landing-process" id="process" aria-labelledby="process-title">
@@ -316,7 +320,10 @@ export function HowItWorks() {
           <h2 id="process-title">Quy trình rõ ràng trong 4 bước</h2>
           <p>Thực hiện lần lượt các bước để xem phần ước tính tham khảo và thông tin giải thích.</p>
         </div>
-        <ol className="landing-process-grid">{steps.map(([title, text, Icon], index) => <li key={title}><div className="landing-process-number">{index + 1}</div><Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p></li>)}</ol>
+        <ol className="landing-process-grid">{steps.map(([title, text], index) => <li key={title}><div className="landing-process-number">{index + 1}</div><h3>{title}</h3><p>{text}</p></li>)}</ol>
+        <div className="landing-process-action">
+          <Link className="landing-btn landing-btn-primary" to="/register">Bắt đầu đánh giá <ArrowRight aria-hidden="true" /></Link>
+        </div>
       </div>
     </section>
   );
