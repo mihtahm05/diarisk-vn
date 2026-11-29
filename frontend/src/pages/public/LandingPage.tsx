@@ -10,7 +10,8 @@ const previewScenarios = [
     label: "Lối sống lành mạnh",
     score: 22,
     tone: "low",
-    status: "Tình huống minh họa",
+    toneLabel: "thấp",
+    status: "Thói quen vận động",
     factorLabel: "Yếu tố tích cực",
     factor: "Hoạt động thể lực",
   },
@@ -18,7 +19,8 @@ const previewScenarios = [
     label: "Ít vận động & BMI cao",
     score: 48,
     tone: "medium",
-    status: "Tình huống minh họa",
+    toneLabel: "trung bình",
+    status: "Chỉ số BMI",
     factorLabel: "Yếu tố lưu ý",
     factor: "Ít vận động thể chất",
   },
@@ -26,7 +28,8 @@ const previewScenarios = [
     label: "Nhiều yếu tố nguy cơ",
     score: 76,
     tone: "high",
-    status: "Tình huống minh họa",
+    toneLabel: "cao",
+    status: "Yếu tố nguy cơ",
     factorLabel: "Yếu tố tác động",
     factor: "Huyết áp & Chỉ số BMI",
   },
@@ -84,12 +87,12 @@ export default function LandingPage() {
           </div>
 
           <div className={`landing-hero-visual landing-preview-${preview.tone}`} aria-label="Minh họa kết quả sức khỏe tham khảo">
-            <div className="landing-risk-card" aria-label={`Minh họa mức nguy cơ ${preview.tone === "medium" ? "trung bình" : preview.tone === "low" ? "thấp" : "cao"}, không phải kết quả y khoa`}>
+            <div className="landing-risk-card" aria-label={`Minh họa mức nguy cơ ${preview.toneLabel}, không phải kết quả y khoa`}>
               <div className={`landing-risk-ring landing-risk-${preview.tone}`}>
                 <div className="landing-risk-content">
                   <small>Hình ảnh minh họa</small>
                   <strong>{preview.score}%</strong>
-                  <span>Nguy cơ {preview.tone === "medium" ? "trung bình" : preview.tone === "low" ? "thấp" : "cao"}</span>
+                  <span>Nguy cơ {preview.toneLabel}</span>
                 </div>
               </div>
             </div>
