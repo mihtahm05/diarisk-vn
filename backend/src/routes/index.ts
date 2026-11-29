@@ -10,7 +10,7 @@ import {
   patientPredictionHistory,
 } from '../controllers/prediction.controller';
 import { dashboardMetrics } from '../controllers/dashboard.controller';
-import { createPatient, generatePatientCode, listPatients } from '../controllers/patient.controller';
+import { createPatient, generatePatientCode, getPatientDetail, listPatients, updatePatient } from '../controllers/patient.controller';
 import {
   upload,
   validateBatch,
@@ -57,6 +57,8 @@ router.post('/predictions/bulk-delete', auth, roles('doctor'), asyncHandler(remo
 router.get('/patients', auth, roles('doctor'), asyncHandler(listPatients));
 router.get('/patients/code', auth, roles('doctor'), asyncHandler(generatePatientCode));
 router.post('/patients', auth, roles('doctor'), asyncHandler(createPatient));
+router.get('/patients/:id', auth, roles('doctor'), asyncHandler(getPatientDetail));
+router.patch('/patients/:id', auth, roles('doctor'), asyncHandler(updatePatient));
 router.get('/patients/:id/predictions', auth, roles('doctor'), asyncHandler(patientPredictionHistory));
 
 router.post('/batches/validate', auth, roles('doctor'), upload.single('file'), asyncHandler(validateBatch));

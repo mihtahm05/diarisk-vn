@@ -114,6 +114,11 @@ export interface Patient extends PatientInfo {
   predictionCount?: number;
 }
 
+export interface PatientDetail extends Patient {
+  healthByMode?: Partial<Record<PredictionMode, Record<string, number | string>>>;
+  updatedAt?: string;
+}
+
 export interface BatchRowError {
   rowNo: number;
   columnName: string;

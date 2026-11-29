@@ -8,7 +8,7 @@ import { useAuth } from "../../context/AuthContext";
 import { ApiError } from "../../services/api";
 import { authService, ROLE_HOME } from "../../services/authService";
 import type { Gender } from "../../types";
-import { isStrongPassword, localISODate, parseDateOfBirth, PASSWORD_REQUIREMENT_MESSAGE } from "../../utils/validators";
+import { formatBirthdateInput, isStrongPassword, localISODate, normalizePhoneNumber, parseDateOfBirth, PASSWORD_REQUIREMENT_MESSAGE } from "../../utils/validators";
 
 type AuthMode = "login" | "register";
 type RegistrationField = "name" | "phoneNumber" | "email" | "birthdate" | "gender" | "address" |
@@ -85,7 +85,7 @@ export default function AuthPage({ mode = "login" }: { mode?: AuthMode }) {
 
     const errors: FieldErrors = {};
     if (name.trim().length < 2 || name.trim().length > 120) errors.name = "Họ tên cần có từ 2 đến 120 ký tự.";
-    if (!/^\+?[\d\s().-]{8,20}$/.test(phoneNumber.trim())) errors.phoneNumber = "Nhập số điện thoại hợp lệ (8–20 ký tự).";
+    if (!normalizePhoneNumber(phoneNumber)) errors.phoneNumber = "Nhập số điện thoại Việt Nam hợp lệ gồm 10 chữ số và bắt đầu bằng số 0.";
     if (email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errors.email = "Nhập địa chỉ email hợp lệ (tối đa 254 ký tự).";
     const birthdateIso = parseDateOfBirth(birthdate);
     if (!birthdateIso || birthdateIso > today) {
@@ -276,7 +276,7 @@ export default function AuthPage({ mode = "login" }: { mode?: AuthMode }) {
                     </Field>
                     <Field id="register-birthdate" label="Ngày sinh" icon={<CalendarDays />} error={fieldErrors.birthdate}>
                       <input id="register-birthdate" type="text" inputMode="numeric" autoComplete="bday" maxLength={10}
-                        placeholder="dd/mm/yyyy" value={birthdate} onChange={(event) => updateField("birthdate", event.target.value, setBirthdate)}
+                        placeholder="dd/mm/yyyy" value={birthdate} onChange={(event) => updateField("birthdate", formatBirthdateInput(event.target.value), setBirthdate)}
                         aria-label="Ngày sinh (dd/mm/yyyy)" aria-invalid={Boolean(fieldErrors.birthdate)}
                         aria-describedby={fieldErrors.birthdate ? "register-birthdate-error" : undefined} />
                     </Field>

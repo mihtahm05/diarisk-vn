@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Activity, AlertTriangle, CircleAlert, Loader2 } from "lucide-react";
+import { Activity, AlertTriangle, ClipboardCheck, CircleAlert, Gauge, Info, Loader2, Plus } from "lucide-react";
 import Header from "../../components/Header";
+import { Modal } from "../../components/Modal";
 import { PredictionLoadingView, PredictionResultView } from "../../components/PredictionPresentation";
 import { FEATURE_FIELDS, FEATURE_GROUPS, FEATURE_HINTS, FEATURE_LABELS, MAX_MISSING_BY_MODE, type FeatureField, type FeatureOption } from "../../config/features";
-import predictionBanner from "../../assets/images/prediction-banner.png";
 import { ApiError } from "../../services/api";
 import { mlService } from "../../services/mlService";
 import { useAuth } from "../../context/AuthContext";
 import type { Gender, Patient, PatientInfo, PredictionMode, PredictionResult } from "../../types";
-import { formatDateOfBirth, localISODate, parseDateOfBirth } from "../../utils/validators";
+import { formatBirthdateInput, formatDateOfBirth, localISODate, parseDateOfBirth } from "../../utils/validators";
 import "../../dashboard.css";
 
 const REQUIRED = ["age", "sex", "bmi"];
@@ -42,8 +42,8 @@ type BmiTone = "empty" | "under" | "normal" | "over" | "obese";
 function bmiCategory(bmi: number | null): { tone: BmiTone; label: string } {
   if (bmi === null) return { tone: "empty", label: "Nhập chiều cao và cân nặng để tính" };
   if (bmi < 18.5) return { tone: "under", label: "Thiếu cân" };
-  if (bmi < 25) return { tone: "normal", label: "Bình thường" };
-  if (bmi < 30) return { tone: "over", label: "Thừa cân" };
+  if (bmi < 23) return { tone: "normal", label: "Bình thường" };
+  if (bmi < 25) return { tone: "over", label: "Thừa cân" };
   return { tone: "obese", label: "Béo phì" };
 }
 
@@ -89,9 +89,9 @@ function patientPhoneError(value: string): string {
   return "";
 }
 
-function Field({ id, label, children }: { id?: string; label: string; children: ReactNode }) {
+function Field({ id, label, className, children }: { id?: string; label: string; className?: string; children: ReactNode }) {
   return (
-    <div>
+    <div className={className}>
       {id ? <label className="dg-label" htmlFor={id}>{label}</label> : <span className="dg-label">{label}</span>}
       {children}
     </div>
@@ -233,6 +233,7 @@ export default function HealthPredict({
   const [downloadError, setDownloadError] = useState("");
   const [wizardStep, setWizardStep] = useState(0);
   const [hasStartedInput, setHasStartedInput] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   function updateDraft(patch: Partial<PatientPredictionDraft>) {
     const next = { ...draftRef.current, ...patch };
@@ -301,10 +302,16 @@ export default function HealthPredict({
   const bmi = useMemo(() => {
     const h = Number(height);
     const w = Number(weight);
+    if (selectedPatientId && (!h || !w)) {
+      const stored = Number(features.bmi);
+      return Number.isFinite(stored) && stored >= 10 && stored <= 100
+        ? Math.round(stored * 10) / 10
+        : null;
+    }
     if (!height || !weight || !(h > 0) || !(w > 0)) return null;
     const value = Math.round((w / ((h / 100) ** 2)) * 10) / 10;
     return value >= 10 && value <= 100 ? value : null;
-  }, [height, weight]);
+  }, [height, weight, selectedPatientId, features.bmi]);
   const bmiOutOfRange = Boolean(height && weight) && bmi === null;
   const category = bmiCategory(bmi);
   const age = ageFromBirthdate(patientBirthdate);
@@ -338,25 +345,36 @@ export default function HealthPredict({
     setPatientProfileMode("existing");
     setGeneratedPatientCode("");
     setPatientCodeError("");
-    updateDraft({
-      selectedPatientId: patient.patientId,
-      patientName: patient.fullName,
-      patientCode: patient.patientCode,
-      patientBirthdate: formatDateOfBirth(patient.birthdate),
-      patientGender: patient.gender ?? "",
-      patientPhone: patient.phone ?? "",
-    });
     setPatientSearch(`${patient.patientCode} · ${patient.fullName}`);
     setPatientPrefillBusy(true);
     try {
-      const history = await mlService.patientPredictions(patient.patientId);
-      const latest = history.find((item) => item.mode === mode);
-      if (latest) {
-        const detail = await mlService.detail(latest.predictionId);
-        updateDraft({ features: { ...draftRef.current.features, ...(detail.inputs ?? {}) } });
-      }
+      const detail = await mlService.patientDetail(patient.patientId);
+      updateDraft({
+        selectedPatientId: detail.patientId,
+        patientName: detail.fullName,
+        patientCode: detail.patientCode,
+        patientBirthdate: formatDateOfBirth(detail.birthdate),
+        patientGender: detail.gender ?? "",
+        patientPhone: detail.phone ?? "",
+        features: { ...initialFeatures(mode), ...(detail.healthByMode?.[mode] ?? {}) },
+        height: "",
+        weight: "",
+      });
+      setExistingPatients((previous) => [
+        detail,
+        ...previous.filter((item) => item.patientId !== detail.patientId),
+      ]);
+      setPatientLoadError("");
     } catch (cause) {
-      setPatientLoadError(cause instanceof ApiError ? cause.message : "Không tải được dữ liệu đánh giá gần nhất.");
+      updateDraft({
+        selectedPatientId: patient.patientId,
+        patientName: patient.fullName,
+        patientCode: patient.patientCode,
+        patientBirthdate: formatDateOfBirth(patient.birthdate),
+        patientGender: patient.gender ?? "",
+        patientPhone: patient.phone ?? "",
+      });
+      setPatientLoadError(cause instanceof ApiError ? cause.message : "Không tải được dữ liệu chi tiết hồ sơ.");
     } finally {
       setPatientPrefillBusy(false);
     }
@@ -615,18 +633,22 @@ export default function HealthPredict({
   }
 
   const title = target === "self"
-    ? "Tự đánh giá nguy cơ"
+    ? "Tự đánh giá nguy cơ sức khỏe"
     : mode === "clinical" ? "Dự đoán cho bệnh nhân – Chế độ lâm sàng" : "Dự đoán cho bệnh nhân – Chế độ phi lâm sàng";
   const pageTitle = busy
     ? "Đang dự đoán..."
     : result ? "Kết quả phân tích nguy cơ đái tháo đường" : title;
   const pageSubtitle = busy
     ? "Mô hình đang xử lý thông tin khảo sát."
-    : result ? "Kết quả sàng lọc dựa trên dữ liệu đã cung cấp." : "Nhập thông tin khảo sát để ước tính kết quả từ mô hình và lưu vào lịch sử.";
+    : result ? "Kết quả sàng lọc dựa trên dữ liệu đã cung cấp." : "Nhập thông tin khảo sát để ước tính kết quả từ mô hình phân tích và lưu vào hồ sơ.";
 
   const visibleGroups = FEATURE_GROUPS.filter((group) => !group.clinicalOnly || mode === "clinical");
   const sexField = FEATURE_FIELDS[mode].find((field) => field.name === "sex");
   const bmiText = bmi !== null ? bmi.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
+  const bmiGaugePosition = bmi === null ? null : Math.max(0, Math.min(100, ((bmi - 15) / 20) * 100));
+  const genderLabel = target === "patient"
+    ? patientGender === "male" ? "Nam" : patientGender === "female" ? "Nữ" : "—"
+    : sexField?.options?.find((option) => String(option.value) === String(features.sex))?.label ?? "—";
   const groupStepOffset = target === "patient" ? 1 : 0;
   const wizardSteps = [
     ...(target === "patient" ? ["Hồ sơ bệnh nhân"] : []),
@@ -638,7 +660,23 @@ export default function HealthPredict({
   return (
     <div>
       {!hideHeader && (
-        <Header title={pageTitle} subtitle={pageSubtitle} />
+        <Header
+          title={pageTitle}
+          subtitle={pageSubtitle}
+          showBrand={false}
+          actions={result ? undefined : (
+            <button type="button" className="dg-guide-button" onClick={() => setGuideOpen(true)}>
+              <Info aria-hidden="true" /> Hướng dẫn đo chỉ số
+            </button>
+          )}
+        />
+      )}
+      {hideHeader && !result && !busy && (
+        <div className="dg-guide-inline">
+          <button type="button" className="dg-guide-button" onClick={() => setGuideOpen(true)}>
+            <Info aria-hidden="true" /> Hướng dẫn đo chỉ số
+          </button>
+        </div>
       )}
       <div className="dg-stack">
         {busy ? (
@@ -648,28 +686,48 @@ export default function HealthPredict({
             onDownload={() => void downloadResult()} downloadBusy={downloadBusy} downloadError={downloadError} />
         ) : (
           <>
-            <section className="dg-predict-hero" aria-label="Minh họa đánh giá sức khỏe">
-              <img
-                className="dg-predict-hero-image"
-                src={predictionBanner}
-                alt="Bác sĩ tư vấn bệnh nhân cùng hình minh họa robot DiaRisk VN"
-              />
+            <section className="dg-predict-hero" aria-label="Giới thiệu công cụ sàng lọc">
+              <div className="dg-hero-copy">
+                <span className="dg-hero-badge"><i /> Công cụ sàng lọc sớm <b>•</b> Miễn phí &amp; Bảo mật</span>
+                <h2>Hiểu rõ nguy cơ sức khỏe của bạn chỉ trong 2 phút</h2>
+                <p>Hệ thống phân tích đa biến dựa trên các chỉ số nhân trắc học và thói quen sinh hoạt nhằm đưa ra cảnh báo sớm nguy cơ đái tháo đường.</p>
+              </div>
+              <div className="dg-hero-illustration" aria-hidden="true">
+                <div className="dg-hero-document">
+                  <ClipboardCheck />
+                  <Activity />
+                </div>
+                <span><Plus /></span>
+              </div>
             </section>
             <div className="dg-predict-disclaimer" role="note">
-              <AlertTriangle aria-hidden="true" />
-              <span><strong>Lưu ý về giới hạn mô hình:</strong> Mô hình được huấn luyện trên dữ liệu BRFSS tự khai báo, chưa được kiểm định lâm sàng tại Việt Nam. Kết quả chỉ mang tính tham khảo, không phải chẩn đoán thay thế cho bác sĩ.</span>
+              <Info aria-hidden="true" />
+              <span><strong>Lưu ý chuyên môn:</strong> Mô hình được huấn luyện trên dữ liệu dịch tễ học BRFSS, chưa kiểm định lâm sàng tại Việt Nam. Kết quả chỉ mang tính chất tham khảo sàng lọc, không thay thế chẩn đoán của bác sĩ.</span>
             </div>
             {error && <div className="dg-notice dg-notice--error" role="alert"><CircleAlert aria-hidden="true" /><span>{error}</span></div>}
             {target === "patient" && patientLoadError && <div className="dg-notice dg-notice--error" role="alert"><CircleAlert aria-hidden="true" /><span>{patientLoadError}</span></div>}
 
             <div className="dg-wizard-layout">
               <aside className="dg-wizard-stepper" aria-label="Tiến trình đánh giá">
-                <span className="dg-wizard-stepper-label">BƯỚC {wizardStep + 1}/{wizardSteps.length}</span>
+                <div className="dg-wizard-progress-heading">
+                  <span>Tiến trình hoàn thiện hồ sơ sàng lọc</span>
+                  <strong>{Math.round(((wizardStep + 1) / wizardSteps.length) * 100)}% Hoàn tất</strong>
+                </div>
+                <div
+                  className="dg-wizard-progress-track"
+                  role="progressbar"
+                  aria-label="Tiến trình đánh giá"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(((wizardStep + 1) / wizardSteps.length) * 100)}
+                >
+                  <i style={{ width: `${((wizardStep + 1) / wizardSteps.length) * 100}%` }} />
+                </div>
                 <ol>
                   {wizardSteps.map((label, index) => (
                     <li key={label} className={index === wizardStep ? "is-current" : index < completedSteps ? "is-complete" : ""}>
                       <span>{index + 1}</span>
-                      <div><b>{label}</b><small>{index < wizardStep ? "Đã hoàn tất" : index === wizardStep ? "Đang hoàn tất" : "Chưa hoàn tất"}</small></div>
+                      <div><b>{label}</b><small>{index < wizardStep ? "Đã hoàn tất" : index === wizardStep ? "Đang thực hiện" : "Chưa thực hiện"}</small></div>
                     </li>
                   ))}
                 </ol>
@@ -798,13 +856,13 @@ export default function HealthPredict({
             return (
             <Section key={group.id} step={groupStep + 1} title={group.title} hint={group.hint}>
               {group.id === "basic" ? (
-                <div className="dg-card dg-card--grid">
+                <div className="dg-card dg-card--grid dg-card--basic">
                   <div className="dg-fields dg-fields--4">
                     {target === "self" && (
                       <Field id="self-birthdate" label="Ngày sinh">
                         <input id="self-birthdate" className="dg-input" type="text" inputMode="numeric" maxLength={10}
                         placeholder="dd/mm/yyyy" value={patientBirthdate}
-                        onChange={(event) => { setHasStartedInput(true); updateDraft({ patientBirthdate: event.target.value }); }} required />
+                        onChange={(event) => { setHasStartedInput(true); updateDraft({ patientBirthdate: formatBirthdateInput(event.target.value) }); }} required />
                       </Field>
                     )}
                     <Field id="feature-age" label="Tuổi (tự động)">
@@ -823,7 +881,7 @@ export default function HealthPredict({
                         <span>cm</span>
                       </div>
                     </Field>
-                    <Field id="feature-weight" label="Cân nặng">
+                    <Field id="feature-weight" label="Cân nặng" className="dg-bmi-weight-field">
                       <div className="dg-unit">
                         <input id="feature-weight" className="dg-input" type="number" inputMode="decimal" min={20} max={300} step={0.1} required
                           placeholder="Ví dụ: 60" value={weight} onChange={(event) => { setHasStartedInput(true); updateDraft({ weight: event.target.value }); }} />
@@ -831,12 +889,31 @@ export default function HealthPredict({
                       </div>
                     </Field>
                   </div>
-                  <div className={`dg-bmi dg-bmi--${category.tone}`} aria-live="polite">
-                    <div className="dg-bmi-main">
-                      <span className="dg-bmi-label">Chỉ số BMI tự động</span>
-                      {bmiText && <strong>{bmiText} <small>kg/m²</small></strong>}
+                  <div className={`dg-bmi-card dg-bmi-card--${category.tone}`} aria-live="polite">
+                    <div className="dg-bmi-card-heading">
+                      <span>CHỈ SỐ SINH TRẮC TRỰC TIẾP</span>
+                      <strong>Chuẩn Châu Á</strong>
                     </div>
-                    <span className="dg-bmi-cat">{category.label}</span>
+                    <div className="dg-bmi-value-row">
+                      <div className="dg-bmi-value">
+                        <strong>{bmiText ?? "—"}</strong>
+                        {bmiText && <span>kg/m²</span>}
+                      </div>
+                      <span className="dg-bmi-icon"><Gauge aria-hidden="true" /></span>
+                    </div>
+                    <p className="dg-bmi-caption">Thang đo chuẩn người Châu Á (ID&amp;I WPRO)</p>
+                    <div className="dg-bmi-gauge" role="img" aria-label={bmiText ? `BMI ${bmiText}, ${category.label}` : "Chưa có chỉ số BMI"}>
+                      <span className="dg-bmi-gauge-track" />
+                      {bmiGaugePosition !== null && <i style={{ left: `${bmiGaugePosition}%` }} />}
+                    </div>
+                    <div className="dg-bmi-gauge-labels" aria-hidden="true">
+                      <span>&lt;18.5 Thiếu</span><span>18.5 – 22.9 Chuẩn</span><span>23 – 24.9 Thừa</span><span>≥25 Béo phì</span>
+                    </div>
+                    <div className="dg-bmi-stats">
+                      <div><span>Tuổi</span><strong>{age ?? "—"}</strong></div>
+                      <div><span>Giới tính</span><strong>{genderLabel}</strong></div>
+                      <div><span>Cân nặng</span><strong>{weight ? `${weight} kg` : "—"}</strong></div>
+                    </div>
                   </div>
                   {bmiOutOfRange && <p className="dg-field-error" role="alert">BMI tính ra nằm ngoài khoảng 10 – 100 mà mô hình chấp nhận. Vui lòng kiểm tra lại chiều cao và cân nặng.</p>}
                 </div>
@@ -894,6 +971,19 @@ export default function HealthPredict({
           </>
         )}
       </div>
+      {guideOpen && (
+        <Modal title="Hướng dẫn đo chỉ số" onClose={() => setGuideOpen(false)}>
+          <div className="dg-guide-content">
+            <p>Để hệ thống tính BMI chính xác hơn:</p>
+            <ul>
+              <li>Đo chiều cao khi đứng thẳng, không mang giày dép; nhập theo centimet (cm).</li>
+              <li>Cân vào thời điểm thuận tiện, trên mặt phẳng ổn định; nhập theo kilogram (kg).</li>
+              <li>Tuổi được tính tự động từ ngày sinh và BMI được cập nhật sau khi nhập đủ chiều cao, cân nặng.</li>
+            </ul>
+            <p className="dg-guide-note">Các chỉ số và kết quả chỉ phục vụ sàng lọc tham khảo, không thay thế tư vấn y tế.</p>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

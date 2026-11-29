@@ -184,10 +184,19 @@ export async function updateMe(
   }
 
   if (value.birthdate !== undefined) {
-    if (
-      value.birthdate &&
-      Number.isNaN(Date.parse(value.birthdate))
-    ) {
+    if (value.birthdate) {
+      const birthdate = new Date(`${value.birthdate}T00:00:00.000Z`);
+      const today = new Date();
+      const age = today.getUTCFullYear() - birthdate.getUTCFullYear()
+        - (today.getUTCMonth() < birthdate.getUTCMonth()
+          || (today.getUTCMonth() === birthdate.getUTCMonth() && today.getUTCDate() < birthdate.getUTCDate()) ? 1 : 0);
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(value.birthdate)
+        || Number.isNaN(birthdate.getTime())
+        || birthdate.toISOString().slice(0, 10) !== value.birthdate
+        || value.birthdate > today.toISOString().slice(0, 10)
+        || age > 120
+      ) {
       res.status(400).json({
         message: 'Ngày sinh không hợp lệ.',
         fieldErrors: {
@@ -195,6 +204,7 @@ export async function updateMe(
         },
       });
       return;
+      }
     }
 
     changes.birthdate = value.birthdate
@@ -228,6 +238,7 @@ export async function updateMe(
       }
     }
     changes.phoneNumber = normalizedPhone || null;
+    changes.phoneNormalized = normalizedPhone || null;
   }
 
   try {

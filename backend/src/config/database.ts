@@ -29,7 +29,9 @@ export async function connectDatabase(): Promise<Db> {
 
   await Promise.all([
     db.collection('users').createIndex({ email: 1 }, { unique: true }),
+    db.collection('users').createIndex({ emailNormalized: 1 }, { unique: true, sparse: true }),
     db.collection('users').createIndex({ phoneNumber: 1 }, { unique: true, sparse: true }),
+    db.collection('users').createIndex({ phoneNormalized: 1 }, { unique: true, sparse: true }),
     db.collection('healthcare_staff').createIndex({ staffCode: 1 }, { unique: true }),
     db.collection('healthcare_staff').createIndex({ userId: 1 }, { unique: true }),
     db.collection('user_sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),

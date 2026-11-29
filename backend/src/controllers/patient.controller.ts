@@ -33,6 +33,34 @@ const patientSchema = z.object({
   address: z.string().trim().max(500).optional().or(z.literal('')),
 });
 
+function isValidBirthdate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const birthdate = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(birthdate.getTime()) || birthdate.toISOString().slice(0, 10) !== value) return false;
+  const today = new Date();
+  const todayIso = today.toISOString().slice(0, 10);
+  if (value > todayIso) return false;
+  const age = today.getUTCFullYear() - birthdate.getUTCFullYear()
+    - (today.getUTCMonth() < birthdate.getUTCMonth()
+      || (today.getUTCMonth() === birthdate.getUTCMonth() && today.getUTCDate() < birthdate.getUTCDate()) ? 1 : 0);
+  return age >= 0 && age <= 120;
+}
+
+async function findDuplicatePhone(ownerId: ObjectId, phone: string, excludeId?: ObjectId): Promise<boolean> {
+  const normalized = phone.replace(/\D/g, '');
+  const candidates = await getDb().collection('patients')
+    .find({
+      createdById: ownerId,
+      deletedAt: null,
+      ...(excludeId ? { _id: { $ne: excludeId } } : {}),
+    })
+    .toArray();
+  return candidates.some((patient) => {
+    const person = decryptJson<PatientPrivateData>(patient.encryptedData);
+    return (person.phone || '').replace(/\D/g, '') === normalized;
+  });
+}
+
 function privateData(body: z.infer<typeof patientSchema>): PatientPrivateData {
   return {
     fullName: body.fullName,
@@ -78,19 +106,15 @@ export async function createPatient(req: Request, res: Response): Promise<void> 
     });
     return;
   }
-  const birthdate = new Date(`${parsed.data.birthdate}T00:00:00.000Z`);
-  const today = new Date();
-  const age = today.getUTCFullYear() - birthdate.getUTCFullYear()
-    - (today.getUTCMonth() < birthdate.getUTCMonth()
-      || (today.getUTCMonth() === birthdate.getUTCMonth() && today.getUTCDate() < birthdate.getUTCDate()) ? 1 : 0);
-  if (
-    Number.isNaN(birthdate.getTime())
-    || birthdate.toISOString().slice(0, 10) !== parsed.data.birthdate
-    || parsed.data.birthdate > today.toISOString().slice(0, 10)
-    || age < 0
-    || age > 120
-  ) {
+  if (!isValidBirthdate(parsed.data.birthdate)) {
     res.status(400).json({ message: 'Ngày sinh phải hợp lệ và tuổi phải nằm trong khoảng 0–120.', fieldErrors: { birthdate: 'Ngày sinh phải hợp lệ và tuổi phải nằm trong khoảng 0–120.' } });
+    return;
+  }
+  if (await findDuplicatePhone(req.auth!.userId, parsed.data.phone)) {
+    res.status(409).json({
+      message: 'Số điện thoại đã được sử dụng bởi một hồ sơ bệnh nhân khác.',
+      fieldErrors: { phone: 'Số điện thoại này đã tồn tại trong hồ sơ bệnh nhân.' },
+    });
     return;
   }
 
@@ -170,4 +194,123 @@ export async function listPatients(req: Request, res: Response): Promise<void> {
   const total = records.length;
   const items = records.slice((page - 1) * pageSize, page * pageSize).map(({ predictions: _predictions, ...item }) => item);
   res.json({ items, total, page, pageSize });
+}
+
+export async function getPatientDetail(req: Request, res: Response): Promise<void> {
+  const patientId = req.params.id;
+  let id: ObjectId;
+  try {
+    id = new ObjectId(patientId);
+  } catch {
+    res.status(400).json({ message: 'Mã hồ sơ bệnh nhân không hợp lệ.' });
+    return;
+  }
+  const patient = await getDb().collection('patients').findOne({
+    _id: id,
+    createdById: req.auth!.userId,
+    deletedAt: null,
+  });
+  if (!patient) {
+    res.status(404).json({ message: 'Không tìm thấy hồ sơ bệnh nhân.' });
+    return;
+  }
+  const person = decryptJson<PatientPrivateData>(patient.encryptedData);
+  const predictions = await getDb().collection('predictions')
+    .find({ patientId: id, ownerId: req.auth!.userId, deletedAt: null })
+    .sort({ createdAt: -1 })
+    .toArray();
+  const healthByMode: Record<string, Record<string, number | string>> = {};
+  for (const prediction of predictions) {
+    if (!healthByMode[prediction.mode]) {
+      const privateData = decryptJson<{ features?: Record<string, number | string> }>(prediction.encryptedData);
+      healthByMode[prediction.mode] = privateData.features || {};
+    }
+  }
+  res.json({
+    patientId: String(patient._id),
+    patientCode: patient.patientCode,
+    ...person,
+    createdAt: patient.createdAt,
+    updatedAt: patient.updatedAt,
+    healthByMode,
+  });
+}
+
+export async function updatePatient(req: Request, res: Response): Promise<void> {
+  const parsed = patientSchema.partial().safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      message: 'Thông tin bệnh nhân không hợp lệ.',
+      fieldErrors: Object.fromEntries(parsed.error.issues.map((issue) => [String(issue.path[0]), issue.message])),
+    });
+    return;
+  }
+  let id: ObjectId;
+  try {
+    id = new ObjectId(req.params.id);
+  } catch {
+    res.status(400).json({ message: 'Mã hồ sơ bệnh nhân không hợp lệ.' });
+    return;
+  }
+  const patient = await getDb().collection('patients').findOne({
+    _id: id,
+    createdById: req.auth!.userId,
+    deletedAt: null,
+  });
+  if (!patient) {
+    res.status(404).json({ message: 'Không tìm thấy hồ sơ bệnh nhân.' });
+    return;
+  }
+  const current = decryptJson<PatientPrivateData>(patient.encryptedData);
+  const next: PatientPrivateData = {
+    fullName: parsed.data.fullName ?? current.fullName,
+    birthdate: parsed.data.birthdate ?? current.birthdate,
+    gender: parsed.data.gender ?? current.gender,
+    phone: parsed.data.phone ?? current.phone,
+    address: parsed.data.address ?? current.address,
+  };
+  if (next.birthdate && !isValidBirthdate(next.birthdate)) {
+    res.status(400).json({
+      message: 'Ngày sinh phải hợp lệ và tuổi phải nằm trong khoảng 0–120.',
+      fieldErrors: { birthdate: 'Ngày sinh phải hợp lệ và tuổi phải nằm trong khoảng 0–120.' },
+    });
+    return;
+  }
+  if (next.phone && await findDuplicatePhone(req.auth!.userId, next.phone, id)) {
+    res.status(409).json({
+      message: 'Số điện thoại đã được sử dụng bởi một hồ sơ bệnh nhân khác.',
+      fieldErrors: { phone: 'Số điện thoại này đã tồn tại trong hồ sơ bệnh nhân.' },
+    });
+    return;
+  }
+  if (parsed.data.patientCode) {
+    const duplicate = await getDb().collection('patients').findOne({
+      createdById: req.auth!.userId,
+      patientCode: parsed.data.patientCode,
+      _id: { $ne: id },
+      deletedAt: null,
+    });
+    if (duplicate) {
+      res.status(409).json({ message: 'Mã bệnh nhân đã tồn tại.', fieldErrors: { patientCode: 'Mã bệnh nhân đã tồn tại.' } });
+      return;
+    }
+  }
+  const now = new Date();
+  await getDb().collection('patients').updateOne(
+    { _id: id, createdById: req.auth!.userId, deletedAt: null },
+    {
+      $set: {
+        encryptedData: encryptJson(next),
+        ...(parsed.data.patientCode ? { patientCode: parsed.data.patientCode } : {}),
+        updatedAt: now,
+      },
+    },
+  );
+  await recordActivity(req, 'UPDATE_PATIENT', 'patients', String(id), 'Cập nhật hồ sơ bệnh nhân');
+  res.json({
+    patientId: String(id),
+    patientCode: parsed.data.patientCode || patient.patientCode,
+    ...next,
+    updatedAt: now,
+  });
 }

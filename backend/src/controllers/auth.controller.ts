@@ -15,10 +15,10 @@ const registerSchema = z.object({
   role: z.enum(['user', 'doctor']).default('user'),
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(254),
-  phoneNumber: z.string().trim().regex(/^\+?[\d\s().-]{8,20}$/),
+  phoneNumber: z.string().trim(),
   password: z.string().refine(isStrongPassword, PASSWORD_REQUIREMENT_MESSAGE),
   confirmPassword: z.string().min(1).max(128),
-  birthdate: z.string().min(1),
+  birthdate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   gender: z.enum(['male', 'female']),
   address: z.string().trim().min(1).max(500),
   workplace: z.string().trim().min(2).max(200).optional(),
@@ -66,6 +66,24 @@ export async function register(req: Request, res: Response, next: NextFunction):
   }
   const value = parsed.data;
   const db = getDb();
+  const birthdate = new Date(`${value.birthdate}T00:00:00.000Z`);
+  const today = new Date();
+  const age = today.getUTCFullYear() - birthdate.getUTCFullYear()
+    - (today.getUTCMonth() < birthdate.getUTCMonth()
+      || (today.getUTCMonth() === birthdate.getUTCMonth() && today.getUTCDate() < birthdate.getUTCDate()) ? 1 : 0);
+  if (
+    Number.isNaN(birthdate.getTime())
+    || birthdate.toISOString().slice(0, 10) !== value.birthdate
+    || value.birthdate > today.toISOString().slice(0, 10)
+    || age < 0
+    || age > 120
+  ) {
+    res.status(400).json({
+      message: 'Ngày sinh không hợp lệ hoặc không nằm trong khoảng tuổi hợp lý.',
+      fieldErrors: { birthdate: 'Ngày sinh không hợp lệ, không ở tương lai và tuổi không vượt quá 120.' },
+    });
+    return;
+  }
   const email = value.email.toLowerCase();
   const phoneNumber = normalizePhoneNumber(value.phoneNumber);
   if (!phoneNumber) {
@@ -105,7 +123,9 @@ export async function register(req: Request, res: Response, next: NextFunction):
   const user = {
     name: value.name,
     email,
+    emailNormalized: email,
     ...(phoneNumber ? { phoneNumber } : {}),
+    ...(phoneNumber ? { phoneNormalized: phoneNumber } : {}),
     passwordHash: await bcrypt.hash(value.password, 12),
     birthdate: value.birthdate ? new Date(value.birthdate) : null,
     gender: value.gender || null,

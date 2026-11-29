@@ -28,6 +28,13 @@ export function parseDateOfBirth(value: string): string | null {
   return `${yearText}-${monthText}-${dayText}`;
 }
 
+export function formatBirthdateInput(value: string): string {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
 export function formatDateOfBirth(value?: string | null): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? "");
   if (!match) return "";
@@ -40,9 +47,9 @@ export function normalizePhoneNumber(value: string): string | null {
   if (!trimmed) return "";
   if (!/^\+?[\d\s().-]{8,20}$/.test(trimmed)) return null;
   const digits = trimmed.replace(/\D/g, "");
-  if (digits.length < 8 || digits.length > 15) return null;
-  if (trimmed.startsWith("+") && digits.startsWith("84")) return `0${digits.slice(2)}`;
-  return trimmed.startsWith("+") ? `+${digits}` : digits;
+  if (/^0\d{9}$/.test(digits)) return digits;
+  if (/^84\d{9}$/.test(digits)) return `0${digits.slice(2)}`;
+  return null;
 }
 
 export function formatDate(value?: string | Date | null): string {

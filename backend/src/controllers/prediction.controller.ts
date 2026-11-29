@@ -6,6 +6,7 @@ import { recordActivity } from '../utils/activityLog';
 import { decryptJson, encryptJson } from '../utils/encryption';
 import { parseObjectId } from '../utils/objectId';
 import { createPatientRecord } from './patient.controller';
+import { normalizePhoneNumber } from '../utils/phone';
 
 type PredictionMode = 'nonclinical' | 'clinical';
 type RiskLevel = 'low' | 'medium' | 'high';
@@ -346,29 +347,60 @@ export async function createPrediction(req: Request, res: Response): Promise<voi
       patient = { patientId: String(doc._id), patientCode: doc.patientCode, fullName: details.fullName };
     } else {
       const details = req.body.patient;
-      if (!details || typeof details.fullName !== 'string' || details.fullName.trim().length < 2) {
-        res.status(400).json({ message: 'Vui lòng nhập họ tên bệnh nhân.' });
+      if (!details || typeof details.fullName !== 'string' || details.fullName.trim().length < 2 || details.fullName.trim().length > 120) {
+        res.status(400).json({ message: 'Vui lòng nhập họ tên bệnh nhân hợp lệ.', fieldErrors: { fullName: 'Họ tên cần từ 2 đến 120 ký tự.' } });
         return;
       }
       const requestedCode = typeof details.patientCode === 'string' ? details.patientCode.trim() : undefined;
       if (requestedCode && !/^[\p{L}\p{N}_-]{2,40}$/u.test(requestedCode)) {
-        res.status(400).json({ message: 'Mã bệnh nhân chỉ được chứa chữ, số, dấu gạch dưới hoặc gạch ngang.' });
+        res.status(400).json({ message: 'Mã bệnh nhân chỉ được chứa chữ, số, dấu gạch dưới hoặc gạch ngang.', fieldErrors: { patientCode: 'Mã bệnh nhân không hợp lệ.' } });
         return;
       }
-      if (details.birthdate && (typeof details.birthdate !== 'string' || Number.isNaN(Date.parse(details.birthdate)))) {
-        res.status(400).json({ message: 'Ngày sinh bệnh nhân không hợp lệ.' });
+      if (typeof details.birthdate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(details.birthdate)) {
+        res.status(400).json({ message: 'Ngày sinh bệnh nhân không hợp lệ.', fieldErrors: { birthdate: 'Ngày sinh phải theo định dạng năm-tháng-ngày.' } });
         return;
       }
-      if (typeof details.phone === 'string' && details.phone.length > 20) {
-        res.status(400).json({ message: 'Số điện thoại bệnh nhân không hợp lệ.' });
+      const birthdate = new Date(`${details.birthdate}T00:00:00.000Z`);
+      const today = new Date();
+      const age = today.getUTCFullYear() - birthdate.getUTCFullYear()
+        - (today.getUTCMonth() < birthdate.getUTCMonth()
+          || (today.getUTCMonth() === birthdate.getUTCMonth() && today.getUTCDate() < birthdate.getUTCDate()) ? 1 : 0);
+      if (
+        Number.isNaN(birthdate.getTime())
+        || birthdate.toISOString().slice(0, 10) !== details.birthdate
+        || details.birthdate > today.toISOString().slice(0, 10)
+        || age < 0
+        || age > 120
+      ) {
+        res.status(400).json({ message: 'Ngày sinh bệnh nhân không hợp lệ hoặc ở tương lai.', fieldErrors: { birthdate: 'Ngày sinh không hợp lệ hoặc tuổi vượt quá 120.' } });
+        return;
+      }
+      if (details.gender !== 'male' && details.gender !== 'female') {
+        res.status(400).json({ message: 'Vui lòng chọn giới tính bệnh nhân.', fieldErrors: { gender: 'Chọn Nam hoặc Nữ.' } });
+        return;
+      }
+      const phone = typeof details.phone === 'string' ? normalizePhoneNumber(details.phone) : null;
+      if (!phone) {
+        res.status(400).json({ message: 'Số điện thoại bệnh nhân không hợp lệ.', fieldErrors: { phone: 'Nhập số Việt Nam gồm 10 chữ số và bắt đầu bằng số 0.' } });
+        return;
+      }
+      const ownerPatients = await getDb().collection('patients')
+        .find({ createdById: req.auth!.userId, deletedAt: null })
+        .toArray();
+      const duplicatePhone = ownerPatients.some((patient) => {
+        const person = decryptJson<PatientPrivateData>(patient.encryptedData);
+        return normalizePhoneNumber(person.phone || '') === phone;
+      });
+      if (duplicatePhone) {
+        res.status(409).json({ message: 'Số điện thoại đã tồn tại trong một hồ sơ bệnh nhân khác.', fieldErrors: { phone: 'Số điện thoại này đã được sử dụng.' } });
         return;
       }
       newPatientData = {
         fullName: details.fullName.trim(),
-        birthdate: typeof details.birthdate === 'string' ? details.birthdate : null,
-        gender: details.gender === 'male' || details.gender === 'female' ? details.gender : null,
-        phone: typeof details.phone === 'string' ? details.phone : null,
-        address: typeof details.address === 'string' ? details.address : null,
+        birthdate: details.birthdate,
+        gender: details.gender,
+        phone,
+        address: typeof details.address === 'string' ? details.address.trim().slice(0, 500) : null,
       };
       requestedPatientCode = requestedCode;
     }

@@ -5,7 +5,7 @@ import Header from "./Header";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../services/api";
 import { authService } from "../services/authService";
-import { formatDate, formatDateOfBirth, isStrongPassword, localISODate, normalizePhoneNumber, parseDateOfBirth, PASSWORD_REQUIREMENT_MESSAGE } from "../utils/validators";
+import { formatBirthdateInput, formatDate, formatDateOfBirth, isStrongPassword, localISODate, normalizePhoneNumber, parseDateOfBirth, PASSWORD_REQUIREMENT_MESSAGE } from "../utils/validators";
 import UserAvatar from "./UserAvatar";
 import "../dashboard.css";
 
@@ -204,7 +204,7 @@ export function ProfilePage() {
     const birthdateIso = birthdate ? parseDateOfBirth(birthdate) : "";
     const normalizedPhone = normalizePhoneNumber(phoneNumber);
     if (normalizedPhone === null) {
-      setMessage({ tone: "error", text: "Nhập số điện thoại hợp lệ (8–15 chữ số)." });
+      setMessage({ tone: "error", text: "Nhập số điện thoại Việt Nam hợp lệ gồm 10 chữ số và bắt đầu bằng số 0." });
       return;
     }
     if (birthdate && !birthdateIso) {
@@ -330,7 +330,7 @@ export function ProfilePage() {
             </Row>
             <Row label="Ngày sinh" htmlFor="profile-birthdate">
               <input id="profile-birthdate" className="dg-input" type="text" inputMode="numeric" maxLength={10}
-                placeholder="dd/mm/yyyy" value={birthdate} onChange={(event) => setBirthdate(event.target.value)} />
+                placeholder="dd/mm/yyyy" value={birthdate} onChange={(event) => setBirthdate(formatBirthdateInput(event.target.value))} />
             </Row>
             <Row label="Giới tính" htmlFor="profile-gender">
               <select id="profile-gender" className="dg-input" value={gender} onChange={(event) => setGender(event.target.value)}>

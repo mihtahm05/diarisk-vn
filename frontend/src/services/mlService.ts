@@ -2,7 +2,7 @@ import { api } from "./api";
 import { allowedFeatureNames } from "../config/features";
 import type {
   BatchDetail, BatchResultRow, BatchSummary, BatchValidation, Paged, Patient, PatientInfo, PredictionListItem, PredictionMode,
-  DashboardMetrics, PredictionResult, ReportFormat, ReportScope, RiskLevel,
+  DashboardMetrics, PatientDetail, PredictionResult, ReportFormat, ReportScope, RiskLevel,
 } from "../types";
 
 /**
@@ -111,6 +111,14 @@ export const mlService = {
       & Pick<PatientInfo, "patientCode">,
   ): Promise<Patient> {
     return api.post<Patient>("/patients", patient);
+  },
+
+  patientDetail(patientId: string): Promise<PatientDetail> {
+    return api.get<PatientDetail>(`/patients/${encodeURIComponent(patientId)}`);
+  },
+
+  updatePatient(patientId: string, patient: Partial<PatientInfo>): Promise<PatientDetail> {
+    return api.patch<PatientDetail>(`/patients/${encodeURIComponent(patientId)}`, patient);
   },
 
   patientPredictions(patientId: string): Promise<PredictionListItem[]> {

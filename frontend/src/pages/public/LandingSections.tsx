@@ -1,15 +1,17 @@
 import { Link } from "react-router-dom";
 import {
-  Activity, ArrowRight, Bike, CheckCircle2, ClipboardCheck, Clock3, Eye, ChevronDown,
-  Globe2, HeartPulse, History, KeyRound, LockKeyhole, Scale, ShieldCheck, Stethoscope, Users, Utensils, Zap,
+  Activity, ArrowRight, Bike, CheckCircle2, ClipboardCheck, Clock3, Eye,
+  Globe2, HeartPulse, History, Scale, ShieldCheck, Stethoscope, Users, Utensils,
 } from "lucide-react";
 import Logo, { BrandName } from "../../components/Logo";
 import diabetesMapImage from "../../assets/images/idf-diabetes-map-2024.png";
+import communityImage from "../../assets/images/landing-community.png";
+import healthTeamImage from "../../assets/images/landing-health-team.png";
 
 export default function LandingSections() {
   return (
     <>
-      <About /><ExperienceModes /><Awareness /><TargetAudience /><HowItWorks /><TrustAndFaq />
+      <About /><ExperienceModes /><Awareness /><TargetAudience /><HowItWorks />
       <MedicalNote /><FinalCta /><Footer />
     </>
   );
@@ -49,31 +51,11 @@ export function Hero() {
 }
 
 export function About() {
-  const stages = [
-    [Utensils, "Ăn uống", "Thức ăn được tiêu hóa, một phần thành glucose để cơ thể sử dụng."],
-    [KeyRound, "Insulin", "Insulin như chiếc chìa khóa, giúp glucose đi từ máu vào tế bào."],
-    [Zap, "Năng lượng", "Tế bào sử dụng glucose làm năng lượng cho các hoạt động của cơ thể."],
-  ] as const;
-
   return (
     <section className="landing-section" id="about" aria-labelledby="about-title">
       <div className="landing-container">
-        <div className="landing-section-heading">
-          <span className="landing-eyebrow">ĐÁI THÁO ĐƯỜNG LÀ GÌ?</span>
-          <h2 id="about-title">Bệnh thường tiến triển âm thầm, hiểu sớm để phòng sớm</h2>
-          <p>Đái tháo đường là tình trạng đường huyết cao kéo dài. Điều này có thể xảy ra khi cơ thể không tạo đủ insulin hoặc không sử dụng insulin hiệu quả.</p>
-        </div>
-        <div className="landing-metabolism-grid">
-          {stages.map(([Icon, title, description], index) => (
-            <article className="landing-metabolism-card" key={title}>
-              <span className="landing-metabolism-icon"><Icon aria-hidden="true" /></span>
-              <span className="landing-metabolism-step">BƯỚC {index + 1}</span>
-              <h3>{title}</h3>
-              <p>{description}</p>
-            </article>
-          ))}
-        </div>
-        <p className="landing-about-note">Ở giai đoạn đầu, nhiều người chưa có triệu chứng rõ ràng, vì vậy sàng lọc sớm rất quan trọng.</p>
+        <div className="landing-section-heading"><span>ĐÁI THÁO ĐƯỜNG LÀ GÌ?</span><h2 id="about-title">Hiểu về đường huyết và vai trò của insulin</h2><p>Đái tháo đường là bệnh mạn tính khiến đường huyết tăng cao kéo dài. Tình trạng này có thể xảy ra khi cơ thể không tạo đủ insulin hoặc không sử dụng insulin hiệu quả.</p></div>
+        <div className="landing-insulin-note"><HeartPulse aria-hidden="true" /><p><strong>Insulin</strong> là hormone do tuyến tụy tạo ra, giúp glucose từ máu đi vào tế bào để sử dụng làm năng lượng và góp phần điều hòa đường huyết.</p></div>
       </div>
     </section>
   );
@@ -84,22 +66,14 @@ export function ExperienceModes() {
     <section className="landing-section landing-experience" id="experience" aria-labelledby="experience-title">
       <div className="landing-container">
         <header className="landing-experience-heading">
-          <span className="landing-eyebrow">THIẾT KẾ CHO CỘNG ĐỒNG &amp; Y TẾ CƠ SỞ</span>
+          <span>THIẾT KẾ CHO CỘNG ĐỒNG &amp; Y TẾ CƠ SỞ</span>
           <h2 id="experience-title">Hai chế độ trải nghiệm thực tế, sát với nhu cầu sử dụng</h2>
           <p>Giao diện tự điều chỉnh ngôn ngữ giải thích và độ sâu thông tin, phù hợp với người dân tự theo dõi hoặc cán bộ y tế sàng lọc.</p>
         </header>
         <div className="landing-experience-grid">
           <article className="landing-experience-card">
             <div className="landing-experience-media landing-experience-community">
-              <svg className="landing-experience-illustration" viewBox="0 0 640 320" role="img" aria-label="Minh họa người dân theo dõi thông tin sức khỏe">
-                <rect x="70" y="46" width="500" height="228" rx="28" fill="#dbeafe" />
-                <circle cx="245" cy="142" r="44" fill="#60a5fa" />
-                <path d="M168 254c8-50 37-76 77-76s69 26 77 76" fill="#2563eb" />
-                <circle cx="390" cy="154" r="35" fill="#34d399" />
-                <path d="M330 254c7-41 29-63 60-63s53 22 60 63" fill="#0f766e" />
-                <rect x="433" y="72" width="82" height="44" rx="12" fill="#fff" />
-                <path d="M454 94h40m-20-12v24" stroke="#2563eb" strokeWidth="7" strokeLinecap="round" />
-              </svg>
+              <img src={communityImage} alt="" aria-hidden="true" />
               <div className="landing-experience-image-copy">
                 <span>DÀNH CHO CỘNG ĐỒNG &amp; GIA ĐÌNH</span>
                 <div><h3>Tự sàng lọc &amp; theo dõi tại nhà</h3><small>Dễ sử dụng</small></div>
@@ -116,14 +90,7 @@ export function ExperienceModes() {
           </article>
           <article className="landing-experience-card landing-experience-card-clinical">
             <div className="landing-experience-media landing-experience-clinical">
-              <svg className="landing-experience-illustration" viewBox="0 0 640 320" role="img" aria-label="Minh họa cán bộ y tế xem thông tin sàng lọc">
-                <rect x="70" y="46" width="500" height="228" rx="28" fill="#ccfbf1" />
-                <rect x="142" y="84" width="236" height="145" rx="16" fill="#fff" />
-                <path d="M172 193h42l24-43 27 27 25-53 34 69" fill="none" stroke="#0f766e" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
-                <circle cx="452" cy="131" r="38" fill="#2dd4bf" />
-                <path d="M383 248c7-49 32-76 69-76s62 27 69 76" fill="#0f766e" />
-                <path d="M439 130h26m-13-13v26" stroke="#fff" strokeWidth="7" strokeLinecap="round" />
-              </svg>
+              <img src={healthTeamImage} alt="" aria-hidden="true" />
               <div className="landing-experience-image-copy">
                 <span>DÀNH CHO CÁN BỘ Y TẾ</span>
                 <div><h3>Hỗ trợ phân tầng &amp; tư vấn lâm sàng</h3><small>SHAP · AI có giải thích</small></div>
@@ -162,7 +129,7 @@ export function Awareness() {
     <section className="landing-section landing-epidemiology" id="knowledge" aria-labelledby="knowledge-title">
       <div className="landing-container">
         <header className="landing-epi-heading">
-          <span className="landing-eyebrow">BỨC TRANH DỊCH TỄ HỌC TOÀN CẦU &amp; VIỆT NAM</span>
+          <span className="landing-epi-kicker">BỨC TRANH DỊCH TỄ HỌC TOÀN CẦU &amp; VIỆT NAM</span>
           <h2 id="knowledge-title">Gánh nặng đái tháo đường đang gia tăng âm thầm</h2>
           <p>Phần lớn người mắc đái tháo đường típ 2 có thể không có triệu chứng rõ rệt trong nhiều năm đầu. Tìm hiểu nguy cơ sớm giúp mỗi người chủ động trao đổi với nhân viên y tế.</p>
         </header>
@@ -260,7 +227,7 @@ export function Awareness() {
 
         <section className="landing-complication-section" aria-labelledby="landing-complication-title">
           <header className="landing-epi-heading landing-complication-heading">
-            <span className="landing-eyebrow">TRỰC QUAN HÓA KIẾN THỨC Y KHOA</span>
+            <span className="landing-complication-kicker">TRỰC QUAN HÓA KIẾN THỨC Y KHOA</span>
             <h2 id="landing-complication-title">Vì sao cần phát hiện sớm trước khi có biến chứng?</h2>
             <p>Đường huyết tăng cao kéo dài có thể gây tổn thương mạch máu và nhiều cơ quan. Trao đổi với nhân viên y tế để được tư vấn đánh giá phù hợp.</p>
           </header>
@@ -302,17 +269,9 @@ export function TargetAudience() {
   return (
     <section className="landing-section" id="audience" aria-labelledby="audience-title">
       <div className="landing-container">
-        <div className="landing-section-heading">
-          <span className="landing-eyebrow">ĐỐI TƯỢNG</span>
-          <h2 id="audience-title">Bạn có thuộc nhóm nên lưu tâm?</h2>
-          <p>Các yếu tố này giúp bạn cân nhắc trao đổi với nhân viên y tế về việc kiểm tra phù hợp.</p>
-        </div>
+        <div className="landing-section-heading landing-section-heading-left"><span>ĐỐI TƯỢNG</span><h2 id="audience-title">Bạn có thuộc nhóm nên lưu tâm?</h2></div>
         <div className="landing-audience-grid">{groups.map(([label, Icon]) => <article key={label}><Icon aria-hidden="true" /><h3>{label}</h3></article>)}</div>
-        <aside className="landing-audience-note">
-          <ShieldCheck aria-hidden="true" />
-          <p>Các yếu tố trên không xác định chắc chắn một người sẽ mắc bệnh. Công cụ chỉ đưa ra ước tính tham khảo, không chẩn đoán; hãy trao đổi với nhân viên y tế về việc kiểm tra phù hợp.</p>
-        </aside>
-        <Link className="landing-btn landing-btn-primary landing-audience-cta" to="/register">Bắt đầu đánh giá <ArrowRight aria-hidden="true" /></Link>
+        <p className="landing-audience-note">Các yếu tố trên không xác định chắc chắn một người sẽ mắc bệnh. Công cụ chỉ cung cấp ước tính tham khảo; hãy trao đổi với nhân viên y tế về việc kiểm tra phù hợp.</p>
       </div>
     </section>
   );
@@ -320,70 +279,16 @@ export function TargetAudience() {
 
 export function HowItWorks() {
   const steps = [
-    ["Nhập thông tin cơ bản", "Tuổi, giới tính, chiều cao và cân nặng."],
-    ["Trả lời khảo sát", "Thông tin lối sống và tình trạng sức khỏe."],
-    ["Xem lại dữ liệu", "Kiểm tra thông tin trước khi đánh giá."],
-    ["Nhận kết quả", "Xem mức ước tính cùng các yếu tố ảnh hưởng."],
+    ["Nhập thông tin cơ bản", "Tuổi, giới tính, chiều cao và cân nặng.", ClipboardCheck],
+    ["Trả lời khảo sát", "Thông tin lối sống và tình trạng sức khỏe.", Activity],
+    ["Xem lại dữ liệu", "Kiểm tra thông tin trước khi đánh giá.", ShieldCheck],
+    ["Nhận kết quả và giải thích", "Xem mức ước tính cùng các yếu tố ảnh hưởng.", HeartPulse],
   ] as const;
   return (
     <section className="landing-process" id="process" aria-labelledby="process-title">
       <div className="landing-container">
-        <div className="landing-process-heading">
-          <span className="landing-eyebrow">CÁCH HOẠT ĐỘNG</span>
-          <h2 id="process-title">Quy trình rõ ràng trong 4 bước</h2>
-          <p>Thực hiện lần lượt các bước để xem phần ước tính tham khảo và thông tin giải thích.</p>
-        </div>
-        <ol className="landing-process-grid">{steps.map(([title, text], index) => <li key={title}><div className="landing-process-number">{index + 1}</div><h3>{title}</h3><p>{text}</p></li>)}</ol>
-        <div className="landing-process-action">
-          <Link className="landing-btn landing-btn-primary" to="/register">Bắt đầu đánh giá <ArrowRight aria-hidden="true" /></Link>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function TrustAndFaq() {
-  const questions = [
-    ["Công cụ này có thay thế bác sĩ không?", "Không. Ước tính tham khảo, không chẩn đoán và không thay thế tư vấn hoặc đánh giá của nhân viên y tế."],
-    ["Dữ liệu sức khỏe của tôi được bảo mật thế nào?", "{{CẦN XÁC NHẬN: dữ liệu được thu thập, mục đích sử dụng, nơi và thời hạn lưu trữ, quyền truy cập, biện pháp bảo vệ và đầu mối liên hệ.}}"],
-    ["Sử dụng DiaRisk VN có mất phí không?", "{{CẦN XÁC NHẬN: chính sách phí hiện hành, nội dung miễn phí/trả phí và các điều kiện áp dụng.}}"],
-    ["Kết quả có chính xác không?", "{{CẦN XÁC NHẬN: kết quả đánh giá, phạm vi áp dụng, hạn chế và thông tin kiểm định/đánh giá mô hình. Không dùng phần trăm minh họa trên trang này làm độ chính xác của mô hình.}}"],
-  ] as const;
-
-  return (
-    <section className="landing-section landing-trust-section" id="trust" aria-labelledby="trust-title">
-      <div className="landing-container">
-        <header className="landing-section-heading">
-          <span className="landing-eyebrow">MINH BẠCH &amp; BẢO MẬT</span>
-          <h2 id="trust-title">Độ tin cậy &amp; bảo mật</h2>
-          <p>Thông tin về mô hình và cách xử lý dữ liệu cần rõ ràng để bạn hiểu giới hạn trước khi sử dụng.</p>
-        </header>
-        <div className="landing-trust-grid">
-          <article>
-            <ShieldCheck aria-hidden="true" />
-            <h3>Minh bạch về mô hình</h3>
-            <p>{"{{CẦN XÁC NHẬN: tình trạng đánh giá/kiểm định, phạm vi áp dụng và giới hạn của mô hình trước khi công bố.}}"}</p>
-          </article>
-          <article>
-            <LockKeyhole aria-hidden="true" />
-            <h3>Bảo vệ dữ liệu</h3>
-            <p>{"{{CẦN XÁC NHẬN: chính sách bảo mật, loại dữ liệu xử lý, mục đích, thời hạn lưu trữ, quyền truy cập và biện pháp bảo vệ.}}"}</p>
-          </article>
-        </div>
-        <div className="landing-faq" id="faq">
-          <header className="landing-section-heading">
-            <span className="landing-eyebrow">CÂU HỎI THƯỜNG GẶP</span>
-            <h2>Cùng tìm hiểu trước khi bắt đầu</h2>
-          </header>
-          <div className="landing-faq-list">
-            {questions.map(([question, answer]) => (
-              <details key={question}>
-                <summary>{question}<ChevronDown aria-hidden="true" /></summary>
-                <p>{answer}</p>
-              </details>
-            ))}
-          </div>
-        </div>
+        <div className="landing-process-heading"><span>CÁCH HOẠT ĐỘNG</span><h2 id="process-title">Quy trình rõ ràng trong 4 bước</h2></div>
+        <ol className="landing-process-grid">{steps.map(([title, text, Icon], index) => <li key={title}><div className="landing-process-number">{index + 1}</div><Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p></li>)}</ol>
       </div>
     </section>
   );
@@ -393,7 +298,7 @@ export function Benefits() {
   const benefits = [["Giải thích minh bạch", "Xem các yếu tố đóng góp bằng SHAP.", Activity], ["Theo dõi theo thời gian", "Lưu và xem lại lịch sử đánh giá cá nhân.", History], ["Ngôn ngữ dễ hiểu", "Thông tin được trình bày cho người không chuyên.", ClipboardCheck], ["Hỗ trợ tư vấn cộng đồng", "Cung cấp dữ liệu tham khảo cho cán bộ y tế.", Users], ["Bảo mật thông tin", "[BỔ SUNG] Cần mô tả chính sách bảo mật thật.", ShieldCheck]] as const;
   return (
     <section className="landing-section" aria-labelledby="benefits-title">
-      <div className="landing-container"><div className="landing-section-heading"><span className="landing-eyebrow">LỢI ÍCH</span><h2 id="benefits-title">Thông tin rõ ràng, hỗ trợ chủ động</h2></div><div className="landing-benefit-grid">{benefits.map(([title, text, Icon]) => <article key={title}><Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p></article>)}</div></div>
+      <div className="landing-container"><div className="landing-section-heading"><span>LỢI ÍCH</span><h2 id="benefits-title">Thông tin rõ ràng, hỗ trợ chủ động</h2></div><div className="landing-benefit-grid">{benefits.map(([title, text, Icon]) => <article key={title}><Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p></article>)}</div></div>
     </section>
   );
 }
@@ -402,7 +307,7 @@ export function Prevention() {
   const items = [["Vận động", "Duy trì hoạt động thể chất đều đặn theo khả năng và hướng dẫn sức khỏe công khai.", Bike], ["Dinh dưỡng", "Ưu tiên bữa ăn đa dạng, nhiều rau quả và hạn chế thực phẩm chứa đường ít dinh dưỡng.", Utensils], ["Cân nặng", "Theo dõi cân nặng và thảo luận mục tiêu phù hợp với nhân viên y tế.", Scale], ["Khám định kỳ", "Đặt lịch kiểm tra sức khỏe theo khuyến nghị của đơn vị y tế.", Stethoscope]] as const;
   return (
     <section className="landing-section" aria-labelledby="prevention-title">
-      <div className="landing-container"><div className="landing-section-heading"><span className="landing-eyebrow">PHÒNG NGỪA</span><h2 id="prevention-title">Thói quen hỗ trợ sức khỏe lâu dài</h2><p>Nội dung tham khảo dựa trên khuyến nghị công khai của WHO và Bộ Y tế Việt Nam; nguồn cần được kiểm tra và cập nhật đầy đủ.</p></div><div className="landing-prevention-grid">{items.map(([title, text, Icon]) => <article key={title}><Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p></article>)}</div></div>
+      <div className="landing-container"><div className="landing-section-heading"><span>PHÒNG NGỪA</span><h2 id="prevention-title">Thói quen hỗ trợ sức khỏe lâu dài</h2><p>Nội dung tham khảo dựa trên khuyến nghị công khai của WHO và Bộ Y tế Việt Nam; nguồn cần được kiểm tra và cập nhật đầy đủ.</p></div><div className="landing-prevention-grid">{items.map(([title, text, Icon]) => <article key={title}><Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p></article>)}</div></div>
     </section>
   );
 }
@@ -440,8 +345,6 @@ export function Footer() {
           <a href="#experience">Chế độ dành cho người dân</a>
           <a href="#experience">Chế độ dành cho cán bộ y tế</a>
           <a href="#process">Quy trình 4 bước</a>
-          <a href="#trust">Độ tin cậy &amp; bảo mật</a>
-          <a href="#faq">Câu hỏi thường gặp</a>
           <a href="#limitations">Miễn trừ trách nhiệm</a>
         </div>
         <div className="landing-footer-column landing-footer-access">

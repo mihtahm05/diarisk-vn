@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Activity, ClipboardCheck, FileSpreadsheet, Users, ShieldCheck, ScrollText, ArrowRight, Plus } from "lucide-react";
+import { Activity, ArrowRight, ChevronRight, ClipboardCheck, Clock3, FileSpreadsheet, Users, ShieldCheck, ScrollText, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Header from "../../components/Header";
 import { useAuth } from "../../context/AuthContext";
@@ -15,10 +15,26 @@ const riskLevels = [
   { key: "high", label: riskLabels.high, color: "#dc2626" },
 ] as const;
 const weekdayLabels = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+type RecentRiskFilter = RiskLevel | "all";
 
 function getWeekdayLabel(date: string): string {
   const [year, month, day] = date.split("-").map(Number);
   return weekdayLabels[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+}
+
+function getRelativeTime(date: string): string {
+  const timestamp = new Date(date).getTime();
+  if (!Number.isFinite(timestamp)) return "";
+
+  const minutes = Math.floor(Math.max(0, Date.now() - timestamp) / 60_000);
+  if (minutes < 1) return "Vừa xong";
+  if (minutes < 60) return `${minutes} phút trước`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} giờ trước`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Hôm qua";
+  if (days < 7) return `${days} ngày trước`;
+  return new Date(date).toLocaleDateString("vi-VN");
 }
 
 export default function RoleOverview() {
@@ -27,6 +43,7 @@ export default function RoleOverview() {
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [recentRiskFilter, setRecentRiskFilter] = useState<RecentRiskFilter>("all");
 
   useEffect(() => {
     let active = true;
@@ -85,9 +102,16 @@ export default function RoleOverview() {
   const maxTrendCount = metrics?.role === "doctor"
     ? Math.max(...metrics.trend.flatMap((day) => riskLevels.map(({ key }) => day[key])))
     : 0;
+  const doctorRecent = metrics?.role === "doctor" ? metrics.recent : [];
+  const visibleDoctorRecent = recentRiskFilter === "all"
+    ? doctorRecent
+    : doctorRecent.filter((patient) => patient.lastRiskLevel === recentRiskFilter);
+  const weeklyHighRisk = metrics?.role === "doctor"
+    ? metrics.trend.reduce((total, day) => total + day.high, 0)
+    : 0;
 
   return (
-    <div>
+    <div className={`dr-role-overview${user?.role === "doctor" ? " dr-role-overview--doctor" : ""}`}>
       <Header title={title} subtitle={subtitle} />
       {error && <div className="dg-notice dg-notice--error" role="alert">{error}</div>}
       <section className="dr-overview-grid" aria-label="Chỉ số tổng quan">
@@ -158,6 +182,10 @@ export default function RoleOverview() {
                     </div>
                   ))}
                 </div>
+                <p className="dr-weekly-summary">
+                  <Activity aria-hidden="true" />
+                  <span><b>7 ngày gần nhất:</b> {weeklyHighRisk.toLocaleString("vi-VN")} lượt đánh giá nguy cơ cao.</span>
+                </p>
               </div>
             ) : (
               <div className="dr-chart-empty"><Activity aria-hidden="true" /><p>Chưa có đánh giá trong 7 ngày gần nhất.</p></div>
@@ -178,17 +206,64 @@ export default function RoleOverview() {
         </section>
 
         <section className="dr-overview-panel dr-recent-panel">
-          <div className="dr-panel-heading"><div><span>DỮ LIỆU GẦN ĐÂY</span><h2>{metrics?.role === "admin" ? "Hoạt động hệ thống" : metrics?.role === "doctor" ? "Bệnh nhân gần đây" : "Hoạt động gần đây"}</h2></div></div>
-          <div className="dr-simple-list">
-            {loading ? <p>Đang tải dữ liệu...</p> : !metrics?.recent.length ? <p>Chưa có dữ liệu gần đây.</p>
-              : metrics.role === "admin" ? metrics.recent.map((item) => (
-                <div key={item.logId}><b>{item.userName || item.actionType}</b><span>{item.description || item.actionType}</span></div>
-              )) : metrics.role === "doctor" ? metrics.recent.map((item) => (
-                <div key={item.patientId}><b>{item.fullName}</b><span>{item.patientCode} · Mức gần nhất: {riskLabels[item.lastRiskLevel]}</span></div>
-              )) : metrics.recent.map((item) => (
-                <div key={item.predictionId}><b>{item.mode === "clinical" ? "Chế độ lâm sàng" : "Chế độ phi lâm sàng"}</b><span>{new Date(item.createdAt).toLocaleDateString("vi-VN")} · Nguy cơ {riskLabels[item.riskLevel].toLowerCase()}</span></div>
-              ))}
+          <div className="dr-panel-heading">
+            <div><span>DỮ LIỆU GẦN ĐÂY</span><h2>{metrics?.role === "admin" ? "Hoạt động hệ thống" : metrics?.role === "doctor" ? "Bệnh nhân cần lưu ý" : "Hoạt động gần đây"}</h2></div>
+            {metrics?.role === "doctor" && (
+              <button type="button" className="dr-panel-link" onClick={() => navigate("/doctor/patients")}>
+                Xem tất cả <ArrowRight aria-hidden="true" />
+              </button>
+            )}
           </div>
+          {metrics?.role === "doctor" ? (
+            <>
+              <div className="dr-patient-filters" aria-label="Lọc bệnh nhân theo mức nguy cơ">
+                <button type="button" aria-pressed={recentRiskFilter === "all"} onClick={() => setRecentRiskFilter("all")}>
+                  Tất cả <span>{doctorRecent.length}</span>
+                </button>
+                {riskLevels.slice().reverse().map(({ key, label }) => (
+                  <button
+                    type="button"
+                    key={key}
+                    className={`dr-patient-filter--${key}`}
+                    aria-pressed={recentRiskFilter === key}
+                    onClick={() => setRecentRiskFilter(key)}
+                  >
+                    {label} <span>{doctorRecent.filter((patient) => patient.lastRiskLevel === key).length}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="dr-patient-recent-list" aria-live="polite">
+                {loading ? <p className="dr-patient-empty">Đang tải dữ liệu...</p>
+                  : !visibleDoctorRecent.length ? <p className="dr-patient-empty">{doctorRecent.length ? "Không có bệnh nhân ở mức nguy cơ này." : "Chưa có bệnh nhân gần đây."}</p>
+                    : visibleDoctorRecent.map((patient) => (
+                      <button
+                        type="button"
+                        className="dr-patient-recent-card"
+                        key={patient.patientId}
+                        onClick={() => navigate("/doctor/patients")}
+                        aria-label={`Mở danh sách bệnh nhân, ${patient.fullName}, nguy cơ ${riskLabels[patient.lastRiskLevel]}`}
+                      >
+                        <span className="dr-patient-recent-main">
+                          <span className="dr-patient-name">{patient.fullName}</span>
+                          <span className="dr-patient-code">{patient.patientCode}</span>
+                          <span className="dr-patient-updated"><Clock3 aria-hidden="true" />{getRelativeTime(patient.updatedAt)}</span>
+                        </span>
+                        <span className={`dr-patient-risk dr-patient-risk--${patient.lastRiskLevel}`}>{riskLabels[patient.lastRiskLevel]}</span>
+                        <ChevronRight className="dr-patient-chevron" aria-hidden="true" />
+                      </button>
+                    ))}
+              </div>
+            </>
+          ) : (
+            <div className="dr-simple-list">
+              {loading ? <p>Đang tải dữ liệu...</p> : !metrics?.recent.length ? <p>Chưa có dữ liệu gần đây.</p>
+                : metrics.role === "admin" ? metrics.recent.map((item) => (
+                  <div key={item.logId}><b>{item.userName || item.actionType}</b><span>{item.description || item.actionType}</span></div>
+                )) : metrics.recent.map((item) => (
+                  <div key={item.predictionId}><b>{item.mode === "clinical" ? "Chế độ lâm sàng" : "Chế độ phi lâm sàng"}</b><span>{new Date(item.createdAt).toLocaleDateString("vi-VN")} · Nguy cơ {riskLabels[item.riskLevel].toLowerCase()}</span></div>
+                ))}
+            </div>
+          )}
         </section>
       </div>
 

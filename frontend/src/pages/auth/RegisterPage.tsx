@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ApiError } from "../../services/api";
 import { authService } from "../../services/authService";
 import type { Gender } from "../../types";
-import { isStrongPassword, localISODate, normalizePhoneNumber, parseDateOfBirth, PASSWORD_REQUIREMENT_MESSAGE } from "../../utils/validators";
+import { formatBirthdateInput, isStrongPassword, localISODate, normalizePhoneNumber, parseDateOfBirth, PASSWORD_REQUIREMENT_MESSAGE } from "../../utils/validators";
 import BrandPanel from "./components/BrandPanel";
 import FormField from "./components/FormField";
 import "./auth.css";
@@ -170,7 +170,7 @@ export default function RegisterPage() {
 
             <div className="rg-birth-row">
               <FormField id="register-birthdate" icon={<CalendarDays />} error={fieldErrors.birthdate}>
-                <input {...bind("birthdate", "register-birthdate", birthdate, setBirthdate)} type="text" inputMode="numeric"
+                <input {...bind("birthdate", "register-birthdate", birthdate, (value) => setBirthdate(formatBirthdateInput(value)))} type="text" inputMode="numeric"
                   autoComplete="bday" maxLength={10} placeholder="dd/mm/yyyy" aria-label="Ngày sinh (dd/mm/yyyy)" />
               </FormField>
               <fieldset className="rg-gender">
