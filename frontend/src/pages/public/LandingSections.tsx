@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import {
   Activity, ArrowRight, Bike, CheckCircle2, ClipboardCheck, Clock3, Eye,
-  Globe2, HeartPulse, History, Scale, ShieldCheck, Stethoscope, Users, Utensils,
+  Globe2, HeartPulse, History, KeyRound, Scale, ShieldCheck, Stethoscope, Users, Utensils, Zap,
 } from "lucide-react";
 import Logo, { BrandName } from "../../components/Logo";
 import diabetesMapImage from "../../assets/images/idf-diabetes-map-2024.png";
@@ -51,11 +51,31 @@ export function Hero() {
 }
 
 export function About() {
+  const stages = [
+    [Utensils, "Ăn uống", "Thức ăn được tiêu hóa, một phần thành glucose để cơ thể sử dụng."],
+    [KeyRound, "Insulin", "Insulin như chiếc chìa khóa, giúp glucose đi từ máu vào tế bào."],
+    [Zap, "Năng lượng", "Tế bào sử dụng glucose làm năng lượng cho các hoạt động của cơ thể."],
+  ] as const;
+
   return (
     <section className="landing-section" id="about" aria-labelledby="about-title">
       <div className="landing-container">
-        <div className="landing-section-heading"><span>ĐÁI THÁO ĐƯỜNG LÀ GÌ?</span><h2 id="about-title">Hiểu về đường huyết và vai trò của insulin</h2><p>Đái tháo đường là bệnh mạn tính khiến đường huyết tăng cao kéo dài. Tình trạng này có thể xảy ra khi cơ thể không tạo đủ insulin hoặc không sử dụng insulin hiệu quả.</p></div>
-        <div className="landing-insulin-note"><HeartPulse aria-hidden="true" /><p><strong>Insulin</strong> là hormone do tuyến tụy tạo ra, giúp glucose từ máu đi vào tế bào để sử dụng làm năng lượng và góp phần điều hòa đường huyết.</p></div>
+        <div className="landing-section-heading">
+          <span className="landing-eyebrow">ĐÁI THÁO ĐƯỜNG LÀ GÌ?</span>
+          <h2 id="about-title">Bệnh thường tiến triển âm thầm, hiểu sớm để phòng sớm</h2>
+          <p>Đái tháo đường là tình trạng đường huyết cao kéo dài. Điều này có thể xảy ra khi cơ thể không tạo đủ insulin hoặc không sử dụng insulin hiệu quả.</p>
+        </div>
+        <div className="landing-metabolism-grid">
+          {stages.map(([Icon, title, description], index) => (
+            <article className="landing-metabolism-card" key={title}>
+              <span className="landing-metabolism-icon"><Icon aria-hidden="true" /></span>
+              <span className="landing-metabolism-step">BƯỚC {index + 1}</span>
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </article>
+          ))}
+        </div>
+        <p className="landing-about-note">Ở giai đoạn đầu, nhiều người chưa có triệu chứng rõ ràng, vì vậy sàng lọc sớm rất quan trọng.</p>
       </div>
     </section>
   );
