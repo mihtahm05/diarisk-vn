@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ArrowRight, Heart, History, ShieldCheck, TrendingUp } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, Heart, History, Menu, ShieldCheck, TrendingUp, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import Logo, { BrandName } from "../../components/Logo";
 import LandingSections from "./LandingSections";
@@ -35,9 +35,52 @@ const previewScenarios = [
   },
 ] as const;
 
+const navigationSections = [
+  ["about", "Giới thiệu"],
+  ["knowledge", "Kiến thức"],
+  ["audience", "Đối tượng"],
+  ["process", "Cách hoạt động"],
+] as const;
+
 export default function LandingPage() {
   const [activePreview, setActivePreview] = useState(0);
+  const [activeSection, setActiveSection] = useState<string>("about");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [navScrolled, setNavScrolled] = useState(false);
   const preview = previewScenarios[activePreview];
+
+  useEffect(() => {
+    const sections = navigationSections
+      .map(([id]) => document.getElementById(id))
+      .filter((section): section is HTMLElement => section !== null);
+    if (!("IntersectionObserver" in window)) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      const visibleSection = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((left, right) => left.boundingClientRect.top - right.boundingClientRect.top)[0];
+      if (visibleSection) setActiveSection(visibleSection.target.id);
+    }, { rootMargin: "-20% 0px -65% 0px" });
+
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const updateScrollState = () => setNavScrolled(window.scrollY > 8);
+    updateScrollState();
+    window.addEventListener("scroll", updateScrollState, { passive: true });
+    return () => window.removeEventListener("scroll", updateScrollState);
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
 
   const selectPreview = (index: number) => {
     if (index === activePreview) return;
@@ -46,18 +89,38 @@ export default function LandingPage() {
 
   return (
     <main className="landing-page">
-      <nav className="landing-nav" aria-label="Điều hướng trang chủ">
+      <nav className={`landing-nav${navScrolled ? " landing-nav-scrolled" : ""}`} aria-label="Điều hướng trang chủ">
         <div className="landing-container landing-nav-inner">
           <Link className="landing-brand" to="/" aria-label="Trang chủ DiaRisk VN">
             <Logo size={38} />
             <BrandName />
           </Link>
-          <div className="landing-nav-links">
-            <a href="#about">Giới thiệu</a>
-            <a href="#knowledge">Kiến thức</a>
-            <a href="#audience">Đối tượng</a>
-            <a href="#process">Cách hoạt động</a>
+          <div className={`landing-nav-links${menuOpen ? " is-open" : ""}`} id="landing-nav-links">
+            {navigationSections.map(([id, label]) => (
+              <a
+                href={`#${id}`}
+                key={id}
+                className={activeSection === id ? "is-active" : ""}
+                aria-current={activeSection === id ? "location" : undefined}
+                onClick={() => {
+                  setActiveSection(id);
+                  setMenuOpen(false);
+                }}
+              >
+                {label}
+              </a>
+            ))}
           </div>
+          <button
+            type="button"
+            className="landing-menu-toggle"
+            aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
+            aria-expanded={menuOpen}
+            aria-controls="landing-nav-links"
+            onClick={() => setMenuOpen((isOpen) => !isOpen)}
+          >
+            {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          </button>
           <div className="landing-nav-actions">
             <Link className="landing-btn landing-btn-secondary" to="/login">Đăng nhập</Link>
             <Link className="landing-btn landing-btn-primary" to="/register">Tạo tài khoản</Link>
@@ -78,7 +141,7 @@ export default function LandingPage() {
               <Link className="landing-btn landing-btn-primary landing-btn-large" to="/register">
                 Bắt đầu đánh giá <ArrowRight aria-hidden="true" />
               </Link>
-              <a className="landing-text-link" href="#process">Xem cách hoạt động</a>
+              <a className="landing-btn landing-btn-outline" href="#process">Xem cách hoạt động</a>
             </div>
             <div className="landing-trust">
               <span><ShieldCheck aria-hidden="true" /> Ước tính tham khảo · Không chẩn đoán</span>
