@@ -1,17 +1,15 @@
 import { Link } from "react-router-dom";
 import {
-  Activity, ArrowRight, Bike, CheckCircle2, ClipboardCheck, Clock3, Eye,
-  Globe2, HeartPulse, History, KeyRound, Scale, ShieldCheck, Stethoscope, Users, Utensils, Zap,
+  Activity, ArrowRight, Bike, CheckCircle2, ClipboardCheck, Clock3, Eye, ChevronDown,
+  Globe2, HeartPulse, History, KeyRound, LockKeyhole, Scale, ShieldCheck, Stethoscope, Users, Utensils, Zap,
 } from "lucide-react";
 import Logo, { BrandName } from "../../components/Logo";
 import diabetesMapImage from "../../assets/images/idf-diabetes-map-2024.png";
-import communityImage from "../../assets/images/landing-community.png";
-import healthTeamImage from "../../assets/images/landing-health-team.png";
 
 export default function LandingSections() {
   return (
     <>
-      <About /><ExperienceModes /><Awareness /><TargetAudience /><HowItWorks />
+      <About /><ExperienceModes /><Awareness /><TargetAudience /><HowItWorks /><TrustAndFaq />
       <MedicalNote /><FinalCta /><Footer />
     </>
   );
@@ -93,7 +91,15 @@ export function ExperienceModes() {
         <div className="landing-experience-grid">
           <article className="landing-experience-card">
             <div className="landing-experience-media landing-experience-community">
-              <img src={communityImage} alt="" aria-hidden="true" />
+              <svg className="landing-experience-illustration" viewBox="0 0 640 320" role="img" aria-label="Minh họa người dân theo dõi thông tin sức khỏe">
+                <rect x="70" y="46" width="500" height="228" rx="28" fill="#dbeafe" />
+                <circle cx="245" cy="142" r="44" fill="#60a5fa" />
+                <path d="M168 254c8-50 37-76 77-76s69 26 77 76" fill="#2563eb" />
+                <circle cx="390" cy="154" r="35" fill="#34d399" />
+                <path d="M330 254c7-41 29-63 60-63s53 22 60 63" fill="#0f766e" />
+                <rect x="433" y="72" width="82" height="44" rx="12" fill="#fff" />
+                <path d="M454 94h40m-20-12v24" stroke="#2563eb" strokeWidth="7" strokeLinecap="round" />
+              </svg>
               <div className="landing-experience-image-copy">
                 <span>DÀNH CHO CỘNG ĐỒNG &amp; GIA ĐÌNH</span>
                 <div><h3>Tự sàng lọc &amp; theo dõi tại nhà</h3><small>Dễ sử dụng</small></div>
@@ -110,7 +116,14 @@ export function ExperienceModes() {
           </article>
           <article className="landing-experience-card landing-experience-card-clinical">
             <div className="landing-experience-media landing-experience-clinical">
-              <img src={healthTeamImage} alt="" aria-hidden="true" />
+              <svg className="landing-experience-illustration" viewBox="0 0 640 320" role="img" aria-label="Minh họa cán bộ y tế xem thông tin sàng lọc">
+                <rect x="70" y="46" width="500" height="228" rx="28" fill="#ccfbf1" />
+                <rect x="142" y="84" width="236" height="145" rx="16" fill="#fff" />
+                <path d="M172 193h42l24-43 27 27 25-53 34 69" fill="none" stroke="#0f766e" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="452" cy="131" r="38" fill="#2dd4bf" />
+                <path d="M383 248c7-49 32-76 69-76s62 27 69 76" fill="#0f766e" />
+                <path d="M439 130h26m-13-13v26" stroke="#fff" strokeWidth="7" strokeLinecap="round" />
+              </svg>
               <div className="landing-experience-image-copy">
                 <span>DÀNH CHO CÁN BỘ Y TẾ</span>
                 <div><h3>Hỗ trợ phân tầng &amp; tư vấn lâm sàng</h3><small>SHAP · AI có giải thích</small></div>
@@ -329,6 +342,53 @@ export function HowItWorks() {
   );
 }
 
+function TrustAndFaq() {
+  const questions = [
+    ["Công cụ này có thay thế bác sĩ không?", "Không. Ước tính tham khảo, không chẩn đoán và không thay thế tư vấn hoặc đánh giá của nhân viên y tế."],
+    ["Dữ liệu sức khỏe của tôi được bảo mật thế nào?", "{{CẦN XÁC NHẬN: dữ liệu được thu thập, mục đích sử dụng, nơi và thời hạn lưu trữ, quyền truy cập, biện pháp bảo vệ và đầu mối liên hệ.}}"],
+    ["Sử dụng DiaRisk VN có mất phí không?", "{{CẦN XÁC NHẬN: chính sách phí hiện hành, nội dung miễn phí/trả phí và các điều kiện áp dụng.}}"],
+    ["Kết quả có chính xác không?", "{{CẦN XÁC NHẬN: kết quả đánh giá, phạm vi áp dụng, hạn chế và thông tin kiểm định/đánh giá mô hình. Không dùng phần trăm minh họa trên trang này làm độ chính xác của mô hình.}}"],
+  ] as const;
+
+  return (
+    <section className="landing-section landing-trust-section" id="trust" aria-labelledby="trust-title">
+      <div className="landing-container">
+        <header className="landing-section-heading">
+          <span className="landing-eyebrow">MINH BẠCH &amp; BẢO MẬT</span>
+          <h2 id="trust-title">Độ tin cậy &amp; bảo mật</h2>
+          <p>Thông tin về mô hình và cách xử lý dữ liệu cần rõ ràng để bạn hiểu giới hạn trước khi sử dụng.</p>
+        </header>
+        <div className="landing-trust-grid">
+          <article>
+            <ShieldCheck aria-hidden="true" />
+            <h3>Minh bạch về mô hình</h3>
+            <p>{"{{CẦN XÁC NHẬN: tình trạng đánh giá/kiểm định, phạm vi áp dụng và giới hạn của mô hình trước khi công bố.}}"}</p>
+          </article>
+          <article>
+            <LockKeyhole aria-hidden="true" />
+            <h3>Bảo vệ dữ liệu</h3>
+            <p>{"{{CẦN XÁC NHẬN: chính sách bảo mật, loại dữ liệu xử lý, mục đích, thời hạn lưu trữ, quyền truy cập và biện pháp bảo vệ.}}"}</p>
+          </article>
+        </div>
+        <div className="landing-faq" id="faq">
+          <header className="landing-section-heading">
+            <span className="landing-eyebrow">CÂU HỎI THƯỜNG GẶP</span>
+            <h2>Cùng tìm hiểu trước khi bắt đầu</h2>
+          </header>
+          <div className="landing-faq-list">
+            {questions.map(([question, answer]) => (
+              <details key={question}>
+                <summary>{question}<ChevronDown aria-hidden="true" /></summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Benefits() {
   const benefits = [["Giải thích minh bạch", "Xem các yếu tố đóng góp bằng SHAP.", Activity], ["Theo dõi theo thời gian", "Lưu và xem lại lịch sử đánh giá cá nhân.", History], ["Ngôn ngữ dễ hiểu", "Thông tin được trình bày cho người không chuyên.", ClipboardCheck], ["Hỗ trợ tư vấn cộng đồng", "Cung cấp dữ liệu tham khảo cho cán bộ y tế.", Users], ["Bảo mật thông tin", "[BỔ SUNG] Cần mô tả chính sách bảo mật thật.", ShieldCheck]] as const;
   return (
@@ -371,7 +431,7 @@ export function Footer() {
       <div className="landing-footer-main landing-container">
         <div className="landing-footer-about"><Link className="landing-brand" to="/"><Logo size={36} /><BrandName /></Link><p>Công cụ hỗ trợ sàng lọc và giáo dục sức khỏe cộng đồng.</p></div>
         <div><h3>Giới thiệu</h3><a href="#about">Đái tháo đường và insulin</a><a href="#knowledge">Số liệu và biến chứng</a><a href="#audience">Đối tượng phù hợp</a></div>
-        <div><h3>Khám phá</h3><a href="#experience">Hai chế độ trải nghiệm</a><a href="#process">Quy trình 4 bước</a></div>
+        <div><h3>Khám phá</h3><a href="#experience">Hai chế độ trải nghiệm</a><a href="#process">Quy trình 4 bước</a><a href="#trust">Độ tin cậy &amp; bảo mật</a><a href="#faq">Câu hỏi thường gặp</a></div>
         <div><h3>Truy cập</h3><Link to="/login">Đăng nhập</Link><Link to="/register">Tạo tài khoản</Link></div>
       </div>
       <div className="landing-footer-bottom landing-container"><span>© 2026 DiaRisk VN</span><div><a href="https://diabetesatlas.org/Data-by-Location/Global/" target="_blank" rel="noreferrer">IDF Atlas · Toàn cầu</a><a href="https://diabetesatlas.org/data-by-location/country/viet-nam/" target="_blank" rel="noreferrer">IDF Atlas · Việt Nam</a></div></div>
