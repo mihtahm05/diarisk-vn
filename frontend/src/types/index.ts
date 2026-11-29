@@ -216,5 +216,12 @@ export type DashboardMetrics =
     role: "admin";
     stats: { totalAccounts: number; templates: number; totalLogs: number };
     roles: Record<Role, number>;
+    activityTrend: Array<{ weekday: number; low: number; medium: number; high: number }>;
     recent: Array<{ logId: string; actionType: string; description: string; userName?: string; createdAt: string }>;
   };
+
+export interface AdminModelStatus {
+  status: "healthy" | "unavailable";
+  nonclinicalModelVersion?: string;
+  clinicalModelVersion?: string;
+}

@@ -172,7 +172,19 @@ export async function dashboardMetrics(req: Request, res: Response): Promise<voi
     return;
   }
 
-  const [roleRows, templateCount, logCount, recentLogs] = await Promise.all([
+  const requestedDays = req.query.days === undefined ? 7 : Number(req.query.days);
+  if (![7, 30, 90].includes(requestedDays)) {
+    res.status(400).json({ message: 'Khoảng thời gian phải là 7, 30 hoặc 90 ngày.' });
+    return;
+  }
+  const vietnamOffsetMilliseconds = 7 * 60 * 60 * 1000;
+  const nowInVietnam = new Date(Date.now() + vietnamOffsetMilliseconds);
+  const trendStartDate = new Date(Date.UTC(
+    nowInVietnam.getUTCFullYear(),
+    nowInVietnam.getUTCMonth(),
+    nowInVietnam.getUTCDate() - requestedDays + 1,
+  ) - vietnamOffsetMilliseconds);
+  const [roleRows, templateCount, logCount, recentLogs, activityTrendRows] = await Promise.all([
     db.collection('users').aggregate<{ _id: string; count: number }>([
       { $match: { deletedAt: null } },
       { $group: { _id: '$role', count: { $sum: 1 } } },
@@ -181,6 +193,21 @@ export async function dashboardMetrics(req: Request, res: Response): Promise<voi
     db.collection('activity_logs').countDocuments({}),
     db.collection('activity_logs').find({})
       .sort({ createdAt: -1 }).limit(5).toArray(),
+    db.collection('predictions').aggregate<{
+      _id: { weekday: number; riskLevel: string };
+      count: number;
+    }>([
+      { $match: { deletedAt: null, createdAt: { $gte: trendStartDate } } },
+      {
+        $group: {
+          _id: {
+            weekday: { $dayOfWeek: { date: '$createdAt', timezone: 'Asia/Ho_Chi_Minh' } },
+            riskLevel: '$riskLevel',
+          },
+          count: { $sum: 1 },
+        },
+      },
+    ]).toArray(),
   ]);
   const roles = { user: 0, doctor: 0, admin: 0 };
   for (const row of roleRows) {
@@ -196,6 +223,16 @@ export async function dashboardMetrics(req: Request, res: Response): Promise<voi
     role,
     stats: { totalAccounts: roles.user + roles.doctor + roles.admin, templates: templateCount, totalLogs: logCount },
     roles,
+    activityTrend: Array.from({ length: 7 }, (_, index) => {
+      const weekday = index === 0 ? 1 : index + 1;
+      const counts = { low: 0, medium: 0, high: 0 };
+      for (const row of activityTrendRows) {
+        const riskLevel = row._id.riskLevel;
+        if (row._id.weekday !== weekday) continue;
+        if (riskLevel === 'low' || riskLevel === 'medium' || riskLevel === 'high') counts[riskLevel] = row.count;
+      }
+      return { weekday, ...counts };
+    }),
     recent: recentLogs.map((item) => ({
       logId: String(item._id),
       actionType: item.actionType,

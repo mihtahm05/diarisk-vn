@@ -14,6 +14,7 @@ import PatientPredictLayout from "./pages/doctor/PatientPredictLayout";
 import PatientList from "./pages/doctor/PatientList";
 import ReportExport from "./pages/doctor/ReportExport";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminOverview from "./pages/admin/AdminOverview";
 import AccountManagement from "./pages/admin/AccountManagement";
 import TemplateManagement from "./pages/admin/TemplateManagement";
 import ActivityLogs from "./pages/admin/ActivityLogs";
@@ -69,7 +70,7 @@ export default function App() {
       {/* Quản trị viên */}
       <Route element={<ProtectedRoute roles={["admin"]} />}>
         <Route path="/admin" element={<AdminDashboard />}>
-          <Route index element={<RoleOverview />} />
+          <Route index element={<AdminOverview />} />
           <Route path="accounts" element={<AccountManagement />} />
           <Route path="templates" element={<TemplateManagement />} />
           <Route path="logs" element={<ActivityLogs />} />

@@ -23,7 +23,7 @@ import {
   updateTemplate,
   downloadActiveTemplate,
 } from '../controllers/batch.controller';
-import { accounts, updateAccount, deleteAccount, logs, exportLogs } from '../controllers/admin.controller';
+import { accounts, updateAccount, deleteAccount, logs, exportLogs, modelStatus } from '../controllers/admin.controller';
 import { exportPredictionPdf, exportReport } from '../controllers/report.controller';
 import { avatarUpload, deleteMyAvatar, uploadMyAvatar } from '../controllers/avatar.controller';
 import { requestPasswordReset, resetPassword } from '../controllers/passwordReset.controller';
@@ -76,6 +76,7 @@ router.post('/admin/templates', auth, roles('admin'), upload.single('file'), asy
 router.patch('/admin/templates/:id', auth, roles('admin'), asyncHandler(updateTemplate));
 router.get('/admin/logs', auth, roles('admin'), asyncHandler(logs));
 router.post('/admin/logs/export', auth, roles('admin'), asyncHandler(exportLogs));
+router.get('/admin/model-status', auth, roles('admin'), asyncHandler(modelStatus));
 router.get('/logs', auth, roles('admin'), asyncHandler(logs));
 
 export default router;

@@ -48,8 +48,8 @@ export interface HistoryFilter {
 }
 
 export const mlService = {
-  dashboardMetrics(): Promise<DashboardMetrics> {
-    return api.get<DashboardMetrics>("/dashboard/metrics");
+  dashboardMetrics(days = 7): Promise<DashboardMetrics> {
+    return api.get<DashboardMetrics>("/dashboard/metrics", { days });
   },
 
   predict(input: PredictInput): Promise<PredictionResult> {

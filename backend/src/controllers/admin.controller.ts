@@ -1,8 +1,41 @@
 import type { Request, Response } from 'express';
 import ExcelJS from 'exceljs';
 import { getDb } from '../config/database';
+import { env } from '../config/env';
 import { recordActivity } from '../utils/activityLog';
 import { normalizeRole, parseObjectId } from '../utils/objectId';
+
+export async function modelStatus(_req: Request, res: Response): Promise<void> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
+  try {
+    let response: Awaited<ReturnType<typeof fetch>>;
+    try {
+      response = await fetch(`${env.mlUrl}/health`, { signal: controller.signal });
+    } catch {
+      res.json({ status: 'unavailable' });
+      return;
+    }
+    if (!response.ok) {
+      res.json({ status: 'unavailable' });
+      return;
+    }
+    const health = await response.json() as {
+      status?: string;
+      model_status?: string;
+      nonclinical_model_version?: string;
+      clinical_model_version?: string;
+    };
+    const healthy = health.status === 'ok' && health.model_status === 'loaded';
+    res.json({
+      status: healthy ? 'healthy' : 'unavailable',
+      nonclinicalModelVersion: health.nonclinical_model_version,
+      clinicalModelVersion: health.clinical_model_version,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 function escapedRegex(value: string): RegExp {
   return new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');

@@ -67,7 +67,10 @@ export default function LandingPage() {
       <section className="landing-hero">
         <div className="landing-hero-copy">
           <div className="landing-kicker"><span>AI hỗ trợ sức khỏe</span><i /></div>
-          <h1>Hiểu nguy cơ sức khỏe <span>trước khi thăm khám.</span></h1>
+          <h1>
+            <span className="landing-hero-title-line">Hiểu nguy cơ sức khỏe</span>
+            <span className="landing-hero-title-line">trước khi thăm khám.</span>
+          </h1>
           <p>DiaRisk VN hỗ trợ người dùng và cán bộ y tế đánh giá nguy cơ đái tháo đường bằng mô hình AI, lưu trữ lịch sử và giải thích các yếu tố ảnh hưởng.</p>
           <div className="landing-hero-actions">
             <Link className="landing-btn landing-btn-primary landing-btn-large" to="/register">

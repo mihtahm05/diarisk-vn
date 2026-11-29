@@ -1,5 +1,5 @@
 import { api } from "./api";
-import type { AccountRow, AccountStatus, ActivityLogRow, ExcelTemplate, Paged, Role } from "../types";
+import type { AccountRow, AccountStatus, ActivityLogRow, AdminModelStatus, ExcelTemplate, Paged, Role } from "../types";
 
 /**
  * Quyền admin được kiểm tra tại backend; frontend chỉ ẩn/hiện giao diện.
@@ -16,6 +16,10 @@ export interface AccountFilter { q?: string; role?: Role | ""; status?: AccountS
 export interface LogFilter { actionType?: string; q?: string; from?: string; to?: string; page?: number; pageSize?: number }
 
 export const adminService = {
+  modelStatus(): Promise<AdminModelStatus> {
+    return api.get<AdminModelStatus>("/admin/model-status");
+  },
+
   accounts(f: AccountFilter = {}): Promise<Paged<AccountRow>> {
     return api.get<Paged<AccountRow>>("/admin/accounts", {
       q: f.q, role: f.role || undefined, status: f.status || undefined, page: f.page ?? 1, pageSize: f.pageSize ?? 10,

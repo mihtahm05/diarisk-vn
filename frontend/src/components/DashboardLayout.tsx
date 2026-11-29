@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import UserAvatar from "./UserAvatar";
+import Logo, { BrandName } from "./Logo";
 import "../dashboard.css";
 
 export interface NavItem {
@@ -28,6 +29,7 @@ export default function DashboardLayout({ sections }: { sections: NavSection[] }
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const isAdmin = user?.role === "admin";
 
   async function logout() {
     await signOut();
@@ -35,7 +37,7 @@ export default function DashboardLayout({ sections }: { sections: NavSection[] }
   }
 
   return (
-    <div className="dg-app">
+    <div className={`dg-app${isAdmin ? " dg-app--admin" : ""}`}>
       <button type="button" className="dg-mobile-menu" aria-label="Mở điều hướng" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen(true)}>
         <Menu aria-hidden="true" />
       </button>
@@ -44,13 +46,19 @@ export default function DashboardLayout({ sections }: { sections: NavSection[] }
         <button type="button" className="dg-sidebar-close" aria-label="Đóng điều hướng" onClick={() => setMobileNavOpen(false)}>
           <X aria-hidden="true" />
         </button>
-        <div className="dg-usercard">
+        {isAdmin && (
+          <NavLink className="dg-admin-brand" to="/admin" onClick={() => setMobileNavOpen(false)}>
+            <Logo size={38} />
+            <span><BrandName /><small>Admin Portal</small></span>
+          </NavLink>
+        )}
+        {!isAdmin && <div className="dg-usercard">
           <UserAvatar name={user?.name} src={user?.avatar} className="dg-avatar" />
           <div className="min-w-0">
             <p className="dg-username" title={user?.name}>{user?.name}</p>
             <p className="dg-role">{ROLE_LABELS[user?.role ?? "user"] ?? "Người dùng"}</p>
           </div>
-        </div>
+        </div>}
 
         <nav className="dg-nav" aria-label="Điều hướng chính">
           {sections.map((section) => (
@@ -68,10 +76,26 @@ export default function DashboardLayout({ sections }: { sections: NavSection[] }
           ))}
         </nav>
 
-        <button type="button" className="dg-nav-item dg-logout" onClick={() => void logout()}>
-          <LogOut aria-hidden="true" />
-          <span>Đăng xuất</span>
-        </button>
+        {isAdmin ? (
+          <div className="dg-admin-sidebar-footer">
+            <div className="dg-usercard">
+              <UserAvatar name={user?.name} src={user?.avatar} className="dg-avatar" />
+              <div className="min-w-0">
+                <p className="dg-username" title={user?.name}>{user?.name}</p>
+                <p className="dg-role">{ROLE_LABELS.admin}</p>
+              </div>
+            </div>
+            <button type="button" className="dg-nav-item dg-logout" onClick={() => void logout()}>
+              <LogOut aria-hidden="true" />
+              <span>Đăng xuất</span>
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="dg-nav-item dg-logout" onClick={() => void logout()}>
+            <LogOut aria-hidden="true" />
+            <span>Đăng xuất</span>
+          </button>
+        )}
       </aside>
 
       <main className="dg-main">
