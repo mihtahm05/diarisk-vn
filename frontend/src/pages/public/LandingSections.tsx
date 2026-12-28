@@ -344,8 +344,7 @@ export function Footer() {
           <a href="#knowledge">Thông tin về đái tháo đường</a>
           <a href="#experience">Chế độ dành cho người dân</a>
           <a href="#experience">Chế độ dành cho cán bộ y tế</a>
-          <a href="#process">Quy trình 4 bước</a>
-          <a href="#limitations">Miễn trừ trách nhiệm</a>
+          <a href="#process">Quy trình 4 bước</a> 
         </div>
         <div className="landing-footer-column landing-footer-access">
           <h3>Truy cập</h3>
@@ -354,10 +353,10 @@ export function Footer() {
           <Link to="/login">Cán bộ y tế</Link>
         </div>
         <div className="landing-footer-system">
-          <h3>Thông tin hệ thống</h3>
-          <p><span className="landing-status-dot" aria-hidden="true" /><span>Phiên bản mô hình: <b>{"{{CẦN XÁC NHẬN: phiên bản đang triển khai}}"}</b></span></p>
-          <p><span className="landing-status-dot landing-status-dot-green" aria-hidden="true" /><span>Trạng thái dịch vụ AI: <b>{"{{CẦN XÁC NHẬN: trạng thái vận hành}}"}</b></span></p>
-          <p><span className="landing-status-dot" aria-hidden="true" /><span>Hỗ trợ kỹ thuật: <b>{"{{CẦN XÁC NHẬN: email hoặc kênh hỗ trợ}}"}</b></span></p>
+          <h3>Thông tin hệ thống</h3> 
+          {/* <p><span className="landing-status-dot landing-status-dot-green" aria-hidden="true" /><span>Trạng thái dịch vụ AI: <b>{"{{CẦN XÁC NHẬN: trạng thái vận hành}}"}</b></span></p> */}
+          <p><span className="landing-status-dot" aria-hidden="true" /><span>Hỗ trợ kỹ thuật: <b>support@gmail</b></span></p>
+          <p><span className="landing-status-dot" aria-hidden="true" /><span>Thông tin liên hệ: <b>0938057104</b></span></p>
         </div>
       </div>
       <div className="landing-footer-bottom landing-container"><span>© 2026 DiaRisk VN</span><div><a href="https://diabetesatlas.org/Data-by-Location/Global/" target="_blank" rel="noreferrer">IDF Atlas · Toàn cầu</a><a href="https://diabetesatlas.org/data-by-location/country/viet-nam/" target="_blank" rel="noreferrer">IDF Atlas · Việt Nam</a></div></div>
